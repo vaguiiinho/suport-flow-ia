@@ -68,10 +68,18 @@ jobs:
       CONTABO_USER: ${{ secrets.CONTABO_USER }}
       CONTABO_SSH_KEY: ${{ secrets.CONTABO_SSH_KEY }}
       CONTABO_SSH_PORT: ${{ vars.CONTABO_SSH_PORT || '22' }}
-      CONTABO_DEPLOY_PATH: ${{ vars.CONTABO_DEPLOY_PATH || secrets.CONTABO_DEPLOY_PATH }}
+      CONTABO_DEPLOY_PATH: ${{ vars.CONTABO_DEPLOY_PATH || secrets.CONTABO_DEPLOY_PATH || '/root/projects/suport-flow-ia' }}
+      CONTABO_INFRA_PATH: ${{ vars.CONTABO_INFRA_PATH || '/root/projects/infra' }}
       DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
       DOCKER_HUB_ACCESS_TOKEN: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
     steps:
+      - name: Checkout deployment files
+        uses: actions/checkout@v4
+        with:
+          sparse-checkout: |
+            docker-compose.yml
+          sparse-checkout-cone-mode: false
+
       - name: Configure SSH
         shell: bash
         run: |
@@ -81,11 +89,12 @@ jobs:
           : "${CONTABO_SSH_KEY:?Set the CONTABO_SSH_KEY secret}"
           : "${DOCKER_HUB_USERNAME:?Set the DOCKER_HUB_USERNAME secret}"
           : "${DOCKER_HUB_ACCESS_TOKEN:?Set the DOCKER_HUB_ACCESS_TOKEN secret}"
-          : "${CONTABO_DEPLOY_PATH:?Set the CONTABO_DEPLOY_PATH Actions variable or secret}"
           [[ "$CONTABO_SSH_PORT" =~ ^[0-9]+$ ]]
           [[ "$DOCKER_HUB_USERNAME" =~ ^[A-Za-z0-9_-]+$ ]]
-          [[ "$CONTABO_DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]]
-          [[ "$CONTABO_DEPLOY_PATH" != *".."* ]]
+          for path in "$CONTABO_DEPLOY_PATH" "$CONTABO_INFRA_PATH"; do
+            [[ "$path" =~ ^/[A-Za-z0-9._/-]+$ ]]
+            [[ "$path" != *".."* ]]
+          done
           install -m 700 -d "$HOME/.ssh"
           printf '%s\n' "$CONTABO_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/id_ed25519"
           chmod 600 "$HOME/.ssh/id_ed25519"
@@ -103,7 +112,7 @@ jobs:
               "$CONTABO_USER@$CONTABO_HOST" \
               "docker login --username '$DOCKER_HUB_USERNAME' --password-stdin"
 
-      - name: Copy deployment configuration
+      - name: Copy docker-compose.yml
         shell: bash
         run: |
           set -euo pipefail
@@ -112,19 +121,14 @@ jobs:
             -p "$CONTABO_SSH_PORT" \
             -o BatchMode=yes \
             "$destination" \
-            "mkdir -p '$CONTABO_DEPLOY_PATH/nginx'"
+            "mkdir -p '$CONTABO_DEPLOY_PATH'"
           scp -i "$HOME/.ssh/id_ed25519" \
             -P "$CONTABO_SSH_PORT" \
             -o BatchMode=yes \
             docker-compose.yml \
             "$destination:$CONTABO_DEPLOY_PATH/docker-compose.yml"
-          scp -i "$HOME/.ssh/id_ed25519" \
-            -P "$CONTABO_SSH_PORT" \
-            -o BatchMode=yes \
-            nginx/default.conf \
-            "$destination:$CONTABO_DEPLOY_PATH/nginx/default.conf"
 
-      - name: Deploy containers
+      - name: Deploy containers and restart nginx
         shell: bash
         run: |
           set -euo pipefail
@@ -132,19 +136,28 @@ jobs:
             -p "$CONTABO_SSH_PORT" \
             -o BatchMode=yes \
             "$CONTABO_USER@$CONTABO_HOST" \
-            "bash -s -- '$CONTABO_DEPLOY_PATH' '$DOCKER_HUB_USERNAME' '$VERSION'" <<'REMOTE'
+            "bash -s -- '$CONTABO_DEPLOY_PATH' '$DOCKER_HUB_USERNAME' '$VERSION' '$CONTABO_INFRA_PATH'" <<'REMOTE'
           set -euo pipefail
           deploy_path="$1"
           docker_hub_username="$2"
           image_tag="$3"
+          infra_path="$4"
           trap 'docker logout >/dev/null 2>&1 || true' EXIT
+
           cd "$deploy_path"
-          test -f .env || { echo "Missing deployment .env file" >&2; exit 1; }
-          test -f nginx/certbot/fullchain.pem || { echo "Missing nginx/certbot/fullchain.pem" >&2; exit 1; }
-          test -f nginx/certbot/privkey.pem || { echo "Missing nginx/certbot/privkey.pem" >&2; exit 1; }
+          test -f .env || { echo "Missing deployment .env file in $deploy_path" >&2; exit 1; }
           export DOCKER_HUB_USERNAME="$docker_hub_username"
           export IMAGE_TAG="$image_tag"
           docker compose pull api worker web
-          docker compose up -d --no-build --force-recreate api worker web nginx
+          docker compose up -d --no-build --force-recreate api worker web
           docker compose ps
+
+          cd "$infra_path"
+          nginx_service="$(docker compose config --services | grep -m1 nginx || true)"
+          if [ -z "$nginx_service" ]; then
+            echo "No nginx service found in $infra_path; services: $(docker compose config --services | tr '\n' ' ')" >&2
+            exit 1
+          fi
+          docker compose restart "$nginx_service"
+          docker compose ps "$nginx_service"
           REMOTE
