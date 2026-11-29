@@ -68,7 +68,7 @@ jobs:
       CONTABO_USER: ${{ secrets.CONTABO_USER }}
       CONTABO_SSH_KEY: ${{ secrets.CONTABO_SSH_KEY }}
       CONTABO_SSH_PORT: ${{ vars.CONTABO_SSH_PORT || '22' }}
-      CONTABO_DEPLOY_PATH: ${{ vars.CONTABO_DEPLOY_PATH }}
+      CONTABO_DEPLOY_PATH: ${{ vars.CONTABO_DEPLOY_PATH || secrets.CONTABO_DEPLOY_PATH }}
       DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
       DOCKER_HUB_ACCESS_TOKEN: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
     steps:
@@ -81,7 +81,7 @@ jobs:
           : "${CONTABO_SSH_KEY:?Set the CONTABO_SSH_KEY secret}"
           : "${DOCKER_HUB_USERNAME:?Set the DOCKER_HUB_USERNAME secret}"
           : "${DOCKER_HUB_ACCESS_TOKEN:?Set the DOCKER_HUB_ACCESS_TOKEN secret}"
-          : "${CONTABO_DEPLOY_PATH:?Set the CONTABO_DEPLOY_PATH Actions variable}"
+          : "${CONTABO_DEPLOY_PATH:?Set the CONTABO_DEPLOY_PATH Actions variable or secret}"
           [[ "$CONTABO_SSH_PORT" =~ ^[0-9]+$ ]]
           [[ "$DOCKER_HUB_USERNAME" =~ ^[A-Za-z0-9_-]+$ ]]
           [[ "$CONTABO_DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]]
