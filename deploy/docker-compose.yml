@@ -1,0 +1,106 @@
+name: suport-flow-ia
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-support_flow}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-support_flow_dev}
+      POSTGRES_DB: ${POSTGRES_DB:-support_flow}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+    networks:
+      - suport-flow-ia-private
+
+  api:
+    image: vaguiiinho/suport-flow-ia-api:latest
+    env_file:
+      - ./.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-support_flow}:${POSTGRES_PASSWORD:-support_flow_dev}@postgres:5432/${POSTGRES_DB:-support_flow}?schema=public
+      FILE_STORAGE_ROOT: /app/uploads
+    volumes:
+      - knowledge_files:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "${API_PORT:-3001}:3001"
+    healthcheck:
+      test: ["CMD", "node", "healthcheck.mjs"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 15s
+    restart: unless-stopped
+    networks:
+      suport-flow-ia-private: {}
+      proxy:
+        aliases:
+          - suport-flow-ia-api
+
+  worker:
+    image: vaguiiinho/suport-flow-ia-worker:latest
+    env_file:
+      - ./.env
+    environment:
+      DATABASE_URL: postgresql://${POSTGRES_USER:-support_flow}:${POSTGRES_PASSWORD:-support_flow_dev}@postgres:5432/${POSTGRES_DB:-support_flow}?schema=public
+      FILE_STORAGE_ROOT: /app/uploads
+    volumes:
+      - knowledge_files:/app/uploads
+    depends_on:
+      postgres:
+        condition: service_healthy
+    expose:
+      - "3002"
+    healthcheck:
+      test: ["CMD", "node", "healthcheck.mjs"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    restart: unless-stopped
+    networks:
+      suport-flow-ia-private: {}
+      proxy:
+        aliases:
+          - suport-flow-ia-worker
+
+  web:
+    image: vaguiiinho/suport-flow-ia-web:latest
+    env_file:
+      - ./.env
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-3000}:3000"
+    healthcheck:
+      test: ["CMD", "node", "healthcheck.mjs"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    restart: unless-stopped
+    networks:
+      suport-flow-ia-private: {}
+      proxy:
+        aliases:
+          - suport-flow-ia-web
+
+networks:
+  suport-flow-ia-private:
+    name: suport-flow-ia-private
+  proxy:
+    external: true
+    name: projects-deploy-proxy
+
+volumes:
+  postgres_data:
+  knowledge_files:

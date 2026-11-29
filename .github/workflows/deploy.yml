@@ -77,7 +77,7 @@ jobs:
         uses: actions/checkout@v4
         with:
           sparse-checkout: |
-            docker-compose.yml
+            deploy/docker-compose.yml
           sparse-checkout-cone-mode: false
 
       - name: Configure SSH
@@ -125,7 +125,7 @@ jobs:
           scp -i "$HOME/.ssh/id_ed25519" \
             -P "$CONTABO_SSH_PORT" \
             -o BatchMode=yes \
-            docker-compose.yml \
+            deploy/docker-compose.yml \
             "$destination:$CONTABO_DEPLOY_PATH/docker-compose.yml"
 
       - name: Deploy containers and restart nginx
