@@ -30,7 +30,7 @@ services:
       dockerfile: apps/api/Dockerfile
     environment:
       PORT: 3001
-      WEB_ORIGIN: http://localhost:${WEB_PORT:-3000}
+      WEB_ORIGIN: ${WEB_ORIGIN:-http://localhost:${WEB_PORT:-3000}}
       DATABASE_URL: postgresql://${POSTGRES_USER:-support_flow}:${POSTGRES_PASSWORD:-support_flow_dev}@postgres:5432/${POSTGRES_DB:-support_flow}?schema=public
       DEFAULT_ORGANIZATION_SLUG: ${DEFAULT_ORGANIZATION_SLUG:-support-flow}
       DEFAULT_ORGANIZATION_NAME: ${DEFAULT_ORGANIZATION_NAME:-SupportFlow}

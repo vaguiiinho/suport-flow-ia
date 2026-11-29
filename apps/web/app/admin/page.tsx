@@ -6,6 +6,14 @@ const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1"
 type Ticket = { id: string; number: string; summary: string; status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED"; priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT"; category: string | null; updatedAt: string };
 type Source = { id: string; title: string; type: "ARTICLE" | "PDF"; visibility: "PUBLIC" | "INTERNAL"; indexingStatus: string; active: boolean };
 
+function loginErrorMessage(status: number): string {
+  if (status === 401) return "E-mail ou senha inválidos.";
+  if (status === 403) return "Origem não autorizada pela API. Verifique a configuração WEB_ORIGIN do servidor.";
+  if (status === 429) return "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.";
+  if (status === 503) return "Autenticação indisponível no momento.";
+  return "Não foi possível autenticar.";
+}
+
 export default function AdminPage() {
   const [csrf, setCsrf] = useState<string>();
   const [email, setEmail] = useState("");
@@ -33,7 +41,7 @@ export default function AdminPage() {
     event.preventDefault(); setLoading(true); setError(undefined);
     try {
       const response = await fetch(`${apiUrl}/auth/login`, { method: "POST", credentials: "include", headers: { "content-type": "application/json" }, body: JSON.stringify({ email, password }) });
-      if (!response.ok) throw new Error("Não foi possível autenticar.");
+      if (!response.ok) throw new Error(loginErrorMessage(response.status));
       setCsrf((await response.json()).csrfToken as string);
       await load();
     } catch (reason) { setError(reason instanceof Error ? reason.message : "Não foi possível autenticar."); }
