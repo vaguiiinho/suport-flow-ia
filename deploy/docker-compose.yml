@@ -19,7 +19,7 @@ services:
       - suport-flow-ia-private
 
   api:
-    image: vaguiiinho/suport-flow-ia-api:latest
+    image: vaguiiinho/suport-flow-ia-api:${IMAGE_TAG:-latest}
     env_file:
       - ./.env
     environment:
@@ -46,7 +46,7 @@ services:
           - suport-flow-ia-api
 
   worker:
-    image: vaguiiinho/suport-flow-ia-worker:latest
+    image: vaguiiinho/suport-flow-ia-worker:${IMAGE_TAG:-latest}
     env_file:
       - ./.env
     environment:
@@ -73,7 +73,7 @@ services:
           - suport-flow-ia-worker
 
   web:
-    image: vaguiiinho/suport-flow-ia-web:latest
+    image: vaguiiinho/suport-flow-ia-web:${IMAGE_TAG:-latest}
     env_file:
       - ./.env
     depends_on:
