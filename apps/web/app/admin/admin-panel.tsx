@@ -33,8 +33,10 @@ export function AdminPanel({ canManageKnowledge }: { canManageKnowledge: boolean
   }, [load]);
 
   async function mutate(path: string, method: "POST" | "PATCH", body: unknown): Promise<Response> {
+    // The browser sets the content type of a form, because it includes the multipart boundary.
+    const isForm = body instanceof FormData;
     const send = (token: string) =>
-      fetch(`${apiUrl}${path}`, { method, credentials: "include", headers: { "content-type": "application/json", "x-csrf-token": token }, body: JSON.stringify(body) });
+      fetch(`${apiUrl}${path}`, { method, credentials: "include", headers: { ...(!isForm && { "content-type": "application/json" }), "x-csrf-token": token }, body: isForm ? body : JSON.stringify(body) });
     const response = await send(csrf ?? "");
     if (response.status !== 403) return response;
     // Opening the panel in another tab, or signing in again, replaces the CSRF token. Get the current one and retry once.

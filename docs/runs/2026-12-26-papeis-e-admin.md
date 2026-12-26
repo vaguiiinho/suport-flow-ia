@@ -13,7 +13,7 @@
 - Não verificado: navegador, resposta da Groq e testes de integração do worker (código do worker não mudou).
 
 ## Follow-ups
-- Tela para enviar PDF e excluir documentos (a API já suporta).
+- Tela para excluir documentos e trocar a versão de um PDF (a API já suporta).
 - `DEMO_USER_EMAIL` igual ao de um usuário real o rebaixa para `DEMO` e redefine a senha.
 - Conta demo antiga com e-mail personalizado continua `ATTENDANT` se a variável for removida.
 - Trocar a senha do administrador não encerra sessões abertas; rebaixar um administrador exige SQL.

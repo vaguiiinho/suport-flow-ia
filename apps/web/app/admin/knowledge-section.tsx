@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { apiUrl } from "../../lib/api-url";
 import { indexingLabel, isIndexing, type Source } from "../../lib/article";
 import { ArticleDialog } from "./article-dialog";
+import { PdfDialog } from "./pdf-dialog";
 
 type Props = {
   canManage: boolean;
@@ -13,7 +14,7 @@ type Props = {
 
 export function KnowledgeSection({ canManage, initialSources, mutate }: Props) {
   const [sources, setSources] = useState(initialSources);
-  const [editing, setEditing] = useState<Source | "new">();
+  const [editing, setEditing] = useState<Source | "new" | "pdf">();
   const [notice, setNotice] = useState<string>();
   const indexing = sources.some(isIndexing);
 
@@ -42,21 +43,26 @@ export function KnowledgeSection({ canManage, initialSources, mutate }: Props) {
         ? current.map((item) => (item.id === source.id ? source : item))
         : [source, ...current]
     );
-    setNotice(`Artigo "${source.title}" salvo.`);
+    setNotice(source.type === "PDF" ? `PDF "${source.title}" enviado.` : `Artigo "${source.title}" salvo.`);
     setEditing(undefined);
   }
 
-  function open(target: Source | "new") {
+  function open(target: Source | "new" | "pdf") {
     setNotice(undefined);
     setEditing(target);
   }
 
-  const article = editing === "new" ? undefined : editing;
+  const article = editing === "new" || editing === "pdf" ? undefined : editing;
   return (
     <>
       <div className="section-heading">
         <h2>Base de conhecimento</h2>
-        {canManage && <button type="button" onClick={() => open("new")}>Novo artigo</button>}
+        {canManage && (
+          <div className="section-actions">
+            <button className="secondary-button" type="button" onClick={() => open("pdf")}>Enviar PDF</button>
+            <button type="button" onClick={() => open("new")}>Novo artigo</button>
+          </div>
+        )}
       </div>
       <p className="notice" role="status">{notice}</p>
       <div className="admin-list">
@@ -72,7 +78,10 @@ export function KnowledgeSection({ canManage, initialSources, mutate }: Props) {
           </article>
         ))}
       </div>
-      {editing && (
+      {editing === "pdf" && (
+        <PdfDialog upload={(form) => mutate("/knowledge/pdfs", "POST", form)} onSaved={saved} onClose={() => setEditing(undefined)} />
+      )}
+      {editing && editing !== "pdf" && (
         <ArticleDialog
           article={article}
           save={(draft) => article ? mutate(`/knowledge/articles/${article.id}`, "PATCH", draft) : mutate("/knowledge/articles", "POST", draft)}
