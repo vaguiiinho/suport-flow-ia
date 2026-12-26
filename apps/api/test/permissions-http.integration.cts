@@ -62,10 +62,11 @@ test("each role reaches only the routes it is allowed to use", async (context) =
       "POST /knowledge/pdfs",
       `DELETE /knowledge/pdfs/${id}`,
       `POST /knowledge/${id}/reindex`
-    ]
+    ],
+    users: ["GET /users", "POST /users", `PATCH /users/${id}/role`, `PATCH /users/${id}/status`]
   };
   const roles = [
-    { email: "admin@example.com", allowed: ["read", "tickets", "manage"] },
+    { email: "admin@example.com", allowed: ["read", "tickets", "manage", "users"] },
     { email: "agent@example.com", allowed: ["read", "tickets"] },
     { email: "demo", allowed: [] }
   ];
