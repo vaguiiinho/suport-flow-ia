@@ -1,3 +1,5 @@
+# Compose de produção. O nginx fica em outro compose (projeto de infra) e chega aos containers pela rede externa
+# projects-deploy-proxy, usando os aliases suport-flow-ia-*. APP_VERSION é gravada no .env pelo deploy.sh.
 name: suport-flow-ia
 
 services:
@@ -19,7 +21,7 @@ services:
       - suport-flow-ia-private
 
   api:
-    image: vaguiiinho/suport-flow-ia-api:${IMAGE_TAG:-latest}
+    image: vaguiiinho/suport-flow-ia-api:${APP_VERSION:-latest}
     env_file:
       - ./.env
     environment:
@@ -46,7 +48,7 @@ services:
           - suport-flow-ia-api
 
   worker:
-    image: vaguiiinho/suport-flow-ia-worker:${IMAGE_TAG:-latest}
+    image: vaguiiinho/suport-flow-ia-worker:${APP_VERSION:-latest}
     env_file:
       - ./.env
     environment:
@@ -73,7 +75,7 @@ services:
           - suport-flow-ia-worker
 
   web:
-    image: vaguiiinho/suport-flow-ia-web:${IMAGE_TAG:-latest}
+    image: vaguiiinho/suport-flow-ia-web:${APP_VERSION:-latest}
     env_file:
       - ./.env
     environment:
