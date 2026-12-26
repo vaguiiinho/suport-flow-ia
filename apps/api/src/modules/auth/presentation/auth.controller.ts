@@ -1,4 +1,5 @@
 import {
+  BadRequestException,
   Body,
   Controller,
   Get,
@@ -14,7 +15,13 @@ import {
 } from "@nestjs/common";
 import { AUTH_CONFIG, AuthConfig } from "../application/auth-config";
 import { AuthService } from "../application/auth.service";
-import { AuthConfigurationError, InvalidCredentialsError, LoginRateLimitedError } from "../domain/auth-errors";
+import {
+  AuthConfigurationError,
+  InvalidCredentialsError,
+  InvalidLoginIdentifierError,
+  LoginRateLimitedError
+} from "../domain/auth-errors";
+import { permissionsOf } from "../domain/user-role";
 import { Inject } from "@nestjs/common";
 import { ATTENDANT_COOKIE_PATH, ATTENDANT_SESSION_COOKIE } from "./auth.constants";
 import { AttendantSessionGuard } from "./attendant-session.guard";
@@ -43,6 +50,9 @@ export class AuthController {
         expiresAt: result.expiresAt.toISOString()
       };
     } catch (error) {
+      if (error instanceof InvalidLoginIdentifierError) {
+        throw new BadRequestException(error.message);
+      }
       if (error instanceof InvalidCredentialsError) {
         throw new UnauthorizedException("Invalid email or password");
       }
@@ -68,7 +78,12 @@ export class AuthController {
   session(@Req() request: RequestLike) {
     const session = request.attendantSession!;
     return {
-      user: { id: session.userId, email: session.user.email, role: session.user.role },
+      user: {
+        id: session.userId,
+        email: session.user.email,
+        role: session.user.role,
+        permissions: permissionsOf(session.user.role)
+      },
       expiresAt: session.expiresAt.toISOString()
     };
   }

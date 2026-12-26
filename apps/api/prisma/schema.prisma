@@ -9,6 +9,8 @@ datasource db {
 
 enum UserRole {
   ATTENDANT
+  ADMIN
+  DEMO
 }
 
 enum UserStatus {

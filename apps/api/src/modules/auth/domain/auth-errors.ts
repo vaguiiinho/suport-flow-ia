@@ -1,5 +1,7 @@
 export class InvalidCredentialsError extends Error {}
 
+export class InvalidLoginIdentifierError extends Error {}
+
 export class LoginRateLimitedError extends Error {
   constructor(readonly retryAfterSeconds: number) {
     super("Login temporarily blocked");

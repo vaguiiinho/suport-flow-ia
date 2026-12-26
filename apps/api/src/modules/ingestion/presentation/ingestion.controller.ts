@@ -14,6 +14,7 @@ import {
 import { AttendantSessionGuard } from "../../auth/presentation/attendant-session.guard";
 import { CsrfGuard } from "../../auth/presentation/csrf.guard";
 import { RequestLike } from "../../auth/presentation/http-types";
+import { PermissionGuard, RequirePermission } from "../../auth/presentation/permission.guard";
 import { TrustedOriginGuard } from "../../auth/presentation/trusted-origin.guard";
 import { KnowledgeService } from "../../knowledge/application/knowledge.service";
 import { InvalidKnowledgeContentError, KnowledgeNotFoundError } from "../../knowledge/domain/knowledge-errors";
@@ -39,13 +40,15 @@ function toJobResponse(job: IngestionJobRecord) {
 }
 
 @Controller("knowledge")
-@UseGuards(AttendantSessionGuard)
+@UseGuards(AttendantSessionGuard, PermissionGuard)
+@RequirePermission("KNOWLEDGE_READ")
 @UseFilters(KnowledgeExceptionFilter)
 export class ReindexController {
   constructor(private readonly knowledgeService: KnowledgeService) {}
 
   @Post(":id/reindex")
   @HttpCode(HttpStatus.ACCEPTED)
+  @RequirePermission("KNOWLEDGE_MANAGE")
   @UseGuards(CsrfGuard, TrustedOriginGuard)
   async reindex(
     @Req() request: RequestLike,
@@ -60,7 +63,8 @@ export class ReindexController {
 }
 
 @Controller("ingestion-jobs")
-@UseGuards(AttendantSessionGuard)
+@UseGuards(AttendantSessionGuard, PermissionGuard)
+@RequirePermission("KNOWLEDGE_READ")
 @UseFilters(KnowledgeExceptionFilter)
 export class IngestionJobsController {
   constructor(private readonly knowledgeService: KnowledgeService) {}

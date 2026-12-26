@@ -20,6 +20,7 @@ import { FileInterceptor } from "@nestjs/platform-express";
 import { AttendantSessionGuard } from "../../auth/presentation/attendant-session.guard";
 import { CsrfGuard } from "../../auth/presentation/csrf.guard";
 import { RequestLike } from "../../auth/presentation/http-types";
+import { PermissionGuard, RequirePermission } from "../../auth/presentation/permission.guard";
 import { TrustedOriginGuard } from "../../auth/presentation/trusted-origin.guard";
 import { IndexedKnowledgeSourceVersion, KnowledgeService } from "../application/knowledge.service";
 import { InvalidKnowledgeContentError } from "../domain/knowledge-errors";
@@ -29,7 +30,8 @@ import { KnowledgeExceptionFilter } from "./knowledge-exception.filter";
 import { UploadPdfDto } from "./upload-pdf.dto";
 
 @Controller("knowledge")
-@UseGuards(AttendantSessionGuard)
+@UseGuards(AttendantSessionGuard, PermissionGuard)
+@RequirePermission("KNOWLEDGE_READ")
 @UseFilters(KnowledgeExceptionFilter)
 export class KnowledgeController {
   constructor(private readonly knowledgeService: KnowledgeService) {}
@@ -66,6 +68,7 @@ export class KnowledgeController {
   }
 
   @Post("articles")
+  @RequirePermission("KNOWLEDGE_MANAGE")
   @UseGuards(CsrfGuard, TrustedOriginGuard)
   async createArticle(@Req() request: RequestLike, @Body() body: CreateArticleDto) {
     return this.toResponse(await this.knowledgeService.createArticle(request.organizationContext!, body));
@@ -77,6 +80,7 @@ export class KnowledgeController {
   }
 
   @Patch("articles/:id")
+  @RequirePermission("KNOWLEDGE_MANAGE")
   @UseGuards(CsrfGuard, TrustedOriginGuard)
   async updateArticle(
     @Req() request: RequestLike,
@@ -88,6 +92,7 @@ export class KnowledgeController {
 
   @Delete("articles/:id")
   @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission("KNOWLEDGE_MANAGE")
   @UseGuards(CsrfGuard, TrustedOriginGuard)
   async removeArticle(
     @Req() request: RequestLike,
@@ -97,6 +102,7 @@ export class KnowledgeController {
   }
 
   @Post("pdfs")
+  @RequirePermission("KNOWLEDGE_MANAGE")
   @UseGuards(CsrfGuard, TrustedOriginGuard)
   @UseInterceptors(FileInterceptor("file"))
   async uploadPdf(@Req() request: RequestLike, @Body() body: UploadPdfDto, @UploadedFile() file?: Express.Multer.File) {
@@ -114,6 +120,7 @@ export class KnowledgeController {
 
   @Delete("pdfs/:id")
   @HttpCode(HttpStatus.NO_CONTENT)
+  @RequirePermission("KNOWLEDGE_MANAGE")
   @UseGuards(CsrfGuard, TrustedOriginGuard)
   async removePdf(
     @Req() request: RequestLike,

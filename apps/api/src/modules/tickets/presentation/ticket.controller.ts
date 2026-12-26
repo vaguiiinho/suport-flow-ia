@@ -3,6 +3,7 @@ import { AnonymousSessionGuard } from "../../auth/presentation/anonymous-session
 import { AttendantSessionGuard } from "../../auth/presentation/attendant-session.guard";
 import { CsrfGuard } from "../../auth/presentation/csrf.guard";
 import { RequestLike } from "../../auth/presentation/http-types";
+import { PermissionGuard, RequirePermission } from "../../auth/presentation/permission.guard";
 import { TrustedOriginGuard } from "../../auth/presentation/trusted-origin.guard";
 import { TicketService } from "../application/ticket.service";
 import { CreateTicketDto } from "./create-ticket.dto";
@@ -20,19 +21,22 @@ export class TicketController {
   }
 
   @Get()
-  @UseGuards(AttendantSessionGuard)
+  @RequirePermission("TICKETS_MANAGE")
+  @UseGuards(AttendantSessionGuard, PermissionGuard)
   list(@Query("status") status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED" | undefined, @Query("priority") priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT" | undefined, @Req() request: RequestLike) {
     return this.service.list(request.organizationContext!, { status, priority });
   }
 
   @Get(":ticketId")
-  @UseGuards(AttendantSessionGuard)
+  @RequirePermission("TICKETS_MANAGE")
+  @UseGuards(AttendantSessionGuard, PermissionGuard)
   find(@Param("ticketId") ticketId: string, @Req() request: RequestLike) {
     return this.service.find(request.organizationContext!, ticketId);
   }
 
   @Patch(":ticketId")
-  @UseGuards(AttendantSessionGuard, CsrfGuard, TrustedOriginGuard)
+  @RequirePermission("TICKETS_MANAGE")
+  @UseGuards(AttendantSessionGuard, PermissionGuard, CsrfGuard, TrustedOriginGuard)
   update(@Param("ticketId") ticketId: string, @Body() body: UpdateTicketDto, @Req() request: RequestLike) {
     return this.service.updateManual(request.organizationContext!, ticketId, body);
   }

@@ -1,5 +1,6 @@
 import { PrismaClient } from "@prisma/client";
 import { createHmac } from "node:crypto";
+import { readAdminConfig, seedAdminUser } from "./admin-seed.mjs";
 import { readDemoConfig, seedDemoKnowledge, seedDemoUser } from "./demo-seed.mjs";
 import { hashPassword } from "./password.mjs";
 
@@ -14,6 +15,12 @@ async function main() {
   const slug = readSetting("DEFAULT_ORGANIZATION_SLUG", "support-flow");
   const name = readSetting("DEFAULT_ORGANIZATION_NAME", "SupportFlow");
 
+  const admin = readAdminConfig(process.env);
+  const demo = readDemoConfig(process.env);
+  if (admin && admin.email === demo.user?.email) {
+    throw new Error("ADMIN_USER_EMAIL and DEMO_USER_EMAIL must be different users");
+  }
+
   const organization = await prisma.organization.upsert({
     where: { slug },
     create: { slug, name },
@@ -25,8 +32,8 @@ async function main() {
   // The bootstrap only creates the first user of the organization, so it must run before the demo user exists.
   await bootstrapAttendant(organization);
 
-  const demo = readDemoConfig(process.env);
-  if (demo.user) await seedDemoUser(prisma, organization.id, demo.user);
+  if (admin) await seedAdminUser(prisma, organization.id, admin);
+  await seedDemoUser(prisma, organization.id, demo.user);
   if (demo.knowledge) await seedDemoKnowledge(prisma, organization.id);
 }
 

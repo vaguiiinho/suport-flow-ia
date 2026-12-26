@@ -13,20 +13,31 @@ export function readDemoConfig(environment) {
   const config = { user: null, knowledge: environment.DEMO_KNOWLEDGE_ENABLED?.trim() === "true" };
   if (environment.DEMO_USER_ENABLED?.trim() !== "true") return config;
 
-  const email = (environment.DEMO_USER_EMAIL?.trim() || "demo@supportflow.local").toLowerCase();
+  const email = (environment.DEMO_USER_EMAIL?.trim() || "demo").toLowerCase();
   const password = environment.DEMO_USER_PASSWORD || "demo";
-  if (!/^\S+@\S+\.\S+$/.test(email)) throw new Error("DEMO_USER_EMAIL must be a valid email address");
+  // Same formats as LoginIdentifier, which validates the login form.
+  if (!/^([^\s@]+@[^\s@]+\.[^\s@]+|[a-z0-9][a-z0-9._-]{2,63})$/.test(email)) {
+    throw new Error("DEMO_USER_EMAIL must be an email address or a username with 3 to 64 characters");
+  }
   if (password.length > 128) throw new Error("DEMO_USER_PASSWORD must contain at most 128 characters");
   return { ...config, user: { email, password } };
 }
 
-// Resets the password on every run, so the documented demo credentials always work while the flag is on.
-export async function seedDemoUser(prisma, organizationId, { email, password }) {
+// Keeps at most one demo user active: the given one, or none when the flag is off. Resets the password on every run,
+// so the documented demo credentials always work while the flag is on.
+export async function seedDemoUser(prisma, organizationId, user) {
+  await prisma.user.updateMany({
+    where: { organizationId, role: "DEMO", ...(user && { email: { not: user.email } }) },
+    data: { status: "DISABLED" }
+  });
+  if (!user) return;
+
+  const { email, password } = user;
   const passwordHash = await hashPassword(password);
   await prisma.user.upsert({
     where: { organizationId_email: { organizationId, email } },
-    create: { organizationId, email, passwordHash, status: "ACTIVE" },
-    update: { passwordHash, status: "ACTIVE" }
+    create: { organizationId, email, passwordHash, role: "DEMO", status: "ACTIVE" },
+    update: { passwordHash, role: "DEMO", status: "ACTIVE" }
   });
   console.log(`Demo user ready: ${email}`);
 }

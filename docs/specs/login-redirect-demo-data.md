@@ -9,9 +9,7 @@
 - Os endpoints anônimos da API não mudaram: a exigência de login no chat é da interface.
 
 ## Usuário demo
-- `DEMO_USER_ENABLED=true` faz o seed criar `demo@supportflow.local` com senha `demo`
-  (`DEMO_USER_EMAIL` / `DEMO_USER_PASSWORD` sobrescrevem). Desligado por padrão.
-- Cada execução do seed redefine a senha e reativa o usuário. Desligar a flag não remove o usuário.
+- Substituído por `docs/specs/papeis-e-admin.md`.
 
 ## Base de conhecimento demo
 - `DEMO_KNOWLEDGE_ENABLED=true` faz o seed criar 6 artigos (5 públicos, 1 interno) e enfileirar a indexação.

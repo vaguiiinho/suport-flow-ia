@@ -9,7 +9,7 @@ import { KnowledgeSection } from "./knowledge-section";
 
 type Ticket = { id: string; number: string; summary: string; status: "OPEN" | "IN_PROGRESS" | "RESOLVED" | "CLOSED"; priority: "LOW" | "MEDIUM" | "HIGH" | "URGENT"; category: string | null; updatedAt: string };
 
-export function AdminPanel() {
+export function AdminPanel({ canManageKnowledge }: { canManageKnowledge: boolean }) {
   const router = useRouter();
   const [csrf, setCsrf] = useState<string>();
   const [tickets, setTickets] = useState<Ticket[]>([]);
@@ -53,5 +53,5 @@ export function AdminPanel() {
     setTickets((current) => current.map((item) => item.id === updated.id ? updated : item));
   }
 
-  return <section className="chat admin" aria-labelledby="admin-title"><p className="section-label">Área protegida</p><h1 id="admin-title">Operação de suporte</h1>{error && <p className="error" role="alert">{error}</p>}{!csrf && !error && <p className="empty" role="status">Carregando…</p>}{csrf && <><h2>Tickets</h2><div className="admin-list">{tickets.length ? tickets.map((ticket) => <article className="admin-card" key={ticket.id}><strong>{ticket.number}</strong><p>{ticket.summary}</p><label>Estado <select value={ticket.status} onChange={(event) => void update(ticket, event.target.value as Ticket["status"])}><option value="OPEN">Aberto</option><option value="IN_PROGRESS">Em andamento</option><option value="RESOLVED">Resolvido</option><option value="CLOSED">Fechado</option></select></label><small>{ticket.priority}{ticket.category ? ` · ${ticket.category}` : ""}</small></article>) : <p className="empty">Nenhum ticket para esta organização.</p>}</div><KnowledgeSection initialSources={sources} mutate={mutate} /></>}</section>;
+  return <section className="chat admin" aria-labelledby="admin-title"><p className="section-label">Área protegida</p><h1 id="admin-title">Operação de suporte</h1>{error && <p className="error" role="alert">{error}</p>}{!csrf && !error && <p className="empty" role="status">Carregando…</p>}{csrf && <><h2>Tickets</h2><div className="admin-list">{tickets.length ? tickets.map((ticket) => <article className="admin-card" key={ticket.id}><strong>{ticket.number}</strong><p>{ticket.summary}</p><label>Estado <select value={ticket.status} onChange={(event) => void update(ticket, event.target.value as Ticket["status"])}><option value="OPEN">Aberto</option><option value="IN_PROGRESS">Em andamento</option><option value="RESOLVED">Resolvido</option><option value="CLOSED">Fechado</option></select></label><small>{ticket.priority}{ticket.category ? ` · ${ticket.category}` : ""}</small></article>) : <p className="empty">Nenhum ticket para esta organização.</p>}</div><KnowledgeSection canManage={canManageKnowledge} initialSources={sources} mutate={mutate} /></>}</section>;
 }

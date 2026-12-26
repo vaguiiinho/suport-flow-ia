@@ -14,7 +14,7 @@ test("demo data stays off unless explicitly enabled", () => {
 
 test("demo user has default credentials that the environment can override", () => {
   assert.deepEqual(readDemoConfig({ DEMO_USER_ENABLED: "true", DEMO_USER_EMAIL: "", DEMO_USER_PASSWORD: "" }).user, {
-    email: "demo@supportflow.local",
+    email: "demo",
     password: "demo"
   });
   assert.deepEqual(
@@ -22,7 +22,7 @@ test("demo user has default credentials that the environment can override", () =
       .user,
     { email: "ana@example.com", password: "s3nha" }
   );
-  assert.throws(() => readDemoConfig({ DEMO_USER_ENABLED: "true", DEMO_USER_EMAIL: "demo" }), /DEMO_USER_EMAIL/);
+  assert.throws(() => readDemoConfig({ DEMO_USER_ENABLED: "true", DEMO_USER_EMAIL: "demo user" }), /DEMO_USER_EMAIL/);
 });
 
 test("demo articles satisfy the knowledge domain rules", () => {

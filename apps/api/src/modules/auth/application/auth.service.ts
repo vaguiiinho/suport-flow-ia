@@ -10,14 +10,16 @@ import {
   InvalidSessionError,
   LoginRateLimitedError
 } from "../domain/auth-errors";
+import { LoginIdentifier } from "../domain/login-identifier.vo";
 import { PASSWORD_HASHER, PasswordHasherPort } from "../domain/password-hasher.port";
 import { SESSION_TOKEN, SessionTokenPort } from "../domain/session-token.port";
+import { UserRole } from "../domain/user-role";
 
 export interface AttendantSessionResult {
   sessionToken: string;
   csrfToken: string;
   expiresAt: Date;
-  user: { id: string; email: string; role: "ATTENDANT" };
+  user: { id: string; email: string; role: UserRole };
   context: OrganizationContext;
 }
 
@@ -37,8 +39,8 @@ export class AuthService {
     @Inject(AUTH_CONFIG) private readonly config: AuthConfig
   ) {}
 
-  async login(emailInput: string, password: string, networkIdentity: string): Promise<AttendantSessionResult> {
-    const email = emailInput.trim().toLowerCase();
+  async login(identifier: string, password: string, networkIdentity: string): Promise<AttendantSessionResult> {
+    const email = LoginIdentifier.create(identifier).value;
     const organization = await this.defaultOrganization();
     const subjectHash = this.auditHash(`email:${email}`);
     const networkHash = this.auditHash(`network:${networkIdentity}`);

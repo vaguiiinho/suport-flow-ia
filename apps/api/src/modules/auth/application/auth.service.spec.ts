@@ -13,6 +13,7 @@ import {
 import {
   InvalidCredentialsError,
   InvalidCsrfTokenError,
+  InvalidLoginIdentifierError,
   InvalidSessionError,
   LoginRateLimitedError
 } from "../domain/auth-errors";
@@ -68,7 +69,7 @@ class MemoryAuthRepository implements AuthRepositoryPort {
       csrfTokenHash: input.csrfTokenHash,
       expiresAt: input.expiresAt,
       revokedAt: null,
-      user: { email: this.user!.email, role: "ATTENDANT", status: this.user!.status },
+      user: { email: this.user!.email, role: this.user!.role, status: this.user!.status },
       organization: { active: this.organization.active }
     };
     this.attendantSessions.set(input.tokenHash, record);
@@ -157,6 +158,14 @@ test("rejects invalid credentials and disabled accounts without changing the res
     InvalidCredentialsError
   );
   assert.equal(repository.events.filter((event) => event.type === "LOGIN_FAILED").length, 2);
+});
+
+test("signs in with a plain username and reports the user role", async () => {
+  const { repository, service } = await fixture();
+  Object.assign(repository.user!, { email: "demo", role: "DEMO" });
+  const login = await service.login(" Demo ", "correct-password", "127.0.0.1");
+  assert.equal(login.user.role, "DEMO");
+  await assert.rejects(() => service.login("not valid", "correct-password", "127.0.0.1"), InvalidLoginIdentifierError);
 });
 
 test("enforces persistent login throttling", async () => {

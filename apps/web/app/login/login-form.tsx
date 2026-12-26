@@ -5,7 +5,8 @@ import { type FormEvent, useEffect, useState } from "react";
 import { apiUrl } from "../../lib/api-url";
 
 function loginErrorMessage(status: number): string {
-  if (status === 401) return "E-mail ou senha inválidos.";
+  if (status === 400) return "Informe um e-mail ou usuário válido.";
+  if (status === 401) return "Usuário ou senha inválidos.";
   if (status === 403) return "Origem não autorizada pela API. Verifique a configuração WEB_ORIGIN do servidor.";
   if (status === 429) return "Muitas tentativas de login. Aguarde alguns minutos e tente novamente.";
   if (status === 503) return "Autenticação indisponível no momento.";
@@ -55,8 +56,8 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
   return (
     <>
       <form className="composer" onSubmit={login}>
-        <label htmlFor="email">E-mail</label>
-        <input id="email" type="email" autoComplete="username" value={email} onChange={(event) => setEmail(event.target.value)} required />
+        <label htmlFor="email">E-mail ou usuário</label>
+        <input id="email" type="text" autoComplete="username" autoCapitalize="none" spellCheck={false} value={email} onChange={(event) => setEmail(event.target.value)} required />
         <label htmlFor="password">Senha</label>
         <input id="password" type="password" autoComplete="current-password" value={password} onChange={(event) => setPassword(event.target.value)} required />
         <button disabled={loading}>{loading ? "Entrando…" : "Entrar"}</button>

@@ -6,11 +6,12 @@ import { indexingLabel, isIndexing, type Source } from "../../lib/article";
 import { ArticleDialog } from "./article-dialog";
 
 type Props = {
+  canManage: boolean;
   initialSources: Source[];
   mutate: (path: string, method: "POST" | "PATCH", body: unknown) => Promise<Response>;
 };
 
-export function KnowledgeSection({ initialSources, mutate }: Props) {
+export function KnowledgeSection({ canManage, initialSources, mutate }: Props) {
   const [sources, setSources] = useState(initialSources);
   const [editing, setEditing] = useState<Source | "new">();
   const [notice, setNotice] = useState<string>();
@@ -55,7 +56,7 @@ export function KnowledgeSection({ initialSources, mutate }: Props) {
     <>
       <div className="section-heading">
         <h2>Base de conhecimento</h2>
-        <button type="button" onClick={() => open("new")}>Novo artigo</button>
+        {canManage && <button type="button" onClick={() => open("new")}>Novo artigo</button>}
       </div>
       <p className="notice" role="status">{notice}</p>
       <div className="admin-list">
@@ -65,7 +66,7 @@ export function KnowledgeSection({ initialSources, mutate }: Props) {
             <strong>{source.title}</strong>
             <p>{source.type === "ARTICLE" ? "Artigo" : "PDF"} · {source.visibility === "PUBLIC" ? "Público" : "Interno"}</p>
             <small>{indexingLabel(source)}</small>
-            {source.type === "ARTICLE" && (
+            {canManage && source.type === "ARTICLE" && (
               <button className="secondary-button" type="button" aria-label={`Editar ${source.title}`} onClick={() => open(source)}>Editar</button>
             )}
           </article>

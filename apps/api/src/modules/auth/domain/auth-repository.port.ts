@@ -1,3 +1,5 @@
+import { UserRole } from "./user-role";
+
 export const AUTH_REPOSITORY = Symbol("AUTH_REPOSITORY");
 
 export type AuthEventKind = "ATTENDANT_BOOTSTRAPPED" | "LOGIN_SUCCEEDED" | "LOGIN_FAILED" | "LOGIN_BLOCKED" | "LOGOUT";
@@ -12,7 +14,7 @@ export interface UserRecord {
   organizationId: string;
   email: string;
   passwordHash: string;
-  role: "ATTENDANT";
+  role: UserRole;
   status: "ACTIVE" | "DISABLED";
 }
 

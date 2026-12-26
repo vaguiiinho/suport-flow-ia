@@ -6,7 +6,7 @@ export default async function HomePage() {
   const user = await requireAttendant("/");
   return (
     <main>
-      <SiteNav email={user.email} />
+      <SiteNav user={user} />
       <section className="hero" aria-labelledby="page-title">
         <div className="eyebrow">Fundação do projeto</div>
         <h1 id="page-title">Suporte confiável, com IA que mostra de onde veio a resposta.</h1>

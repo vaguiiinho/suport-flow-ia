@@ -1,9 +1,8 @@
-import { Transform } from "class-transformer";
-import { IsEmail, IsString, MaxLength, MinLength } from "class-validator";
+import { IsString, MaxLength, MinLength } from "class-validator";
 
 export class LoginDto {
-  @Transform(({ value }: { value: unknown }) => (typeof value === "string" ? value.trim().toLowerCase() : value))
-  @IsEmail()
+  // Email address or username. LoginIdentifier validates the format.
+  @IsString()
   @MaxLength(254)
   email!: string;
 

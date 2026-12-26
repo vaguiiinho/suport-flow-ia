@@ -5,7 +5,14 @@ import { apiUrl } from "./api-url";
 import { loginPath } from "./login-path";
 import { ATTENDANT_SESSION_COOKIE } from "./session-cookie";
 
-export type AttendantUser = { id: string; email: string };
+// Decided by the API (user-role.ts), which also enforces them. Here they only choose what to show.
+export type Permission = "TICKETS_MANAGE" | "KNOWLEDGE_READ" | "KNOWLEDGE_MANAGE";
+export type AttendantUser = { id: string; email: string; permissions: Permission[] };
+
+/** The panel shows tickets and the knowledge base, so it needs access to both. */
+export function canOpenPanel({ permissions }: AttendantUser): boolean {
+  return permissions.includes("TICKETS_MANAGE") && permissions.includes("KNOWLEDGE_READ");
+}
 
 /** Validates the session with the API and redirects to the login page when there is none. */
 export async function requireAttendant(path: string): Promise<AttendantUser> {

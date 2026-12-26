@@ -25,6 +25,7 @@ export function validateDraft({ title, content }: ArticleDraft): string | undefi
 
 export function saveErrorMessage(status: number): string {
   if (status === 401) return "Sua sessão expirou. Entre novamente em outra aba e salve de novo; o texto continua aqui.";
+  if (status === 403) return "Seu usuário não tem permissão para alterar a base de conhecimento.";
   if (status === 404) return "Este artigo não existe mais.";
   if (status === 409) return "Outra pessoa alterou este artigo agora. Copie seu texto, feche e abra o artigo de novo.";
   if (status === 413) return "O artigo é grande demais. Divida o conteúdo em artigos menores.";

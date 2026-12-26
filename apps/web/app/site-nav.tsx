@@ -1,12 +1,13 @@
 import Link from "next/link";
+import { type AttendantUser, canOpenPanel } from "../lib/session";
 import { LogoutButton } from "./logout-button";
 
-export function SiteNav({ email }: { email: string }) {
+export function SiteNav({ user }: { user: AttendantUser }) {
   return (
     <nav className="site-nav" aria-label="Principal">
       <Link href="/">Assistente</Link>
-      <Link href="/admin">Painel</Link>
-      <span>{email}</span>
+      {canOpenPanel(user) && <Link href="/admin">Painel</Link>}
+      <span>{user.email}</span>
       <LogoutButton />
     </nav>
   );

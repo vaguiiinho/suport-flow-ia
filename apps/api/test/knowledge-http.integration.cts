@@ -56,13 +56,14 @@ test("knowledge HTTP contract enforces authentication, CSRF, organization scope 
   const organizationB = await prisma.organization.create({
     data: { name: "Knowledge HTTP B", slug: `knowledge-http-b-${suffix}` }
   });
-  const email = `attendant-${suffix}@example.com`;
+  const email = `admin-${suffix}@example.com`;
   const password = "phase-three-password";
   await prisma.user.create({
     data: {
       organizationId: organizationA.id,
       email,
-      passwordHash: await new CryptoPasswordHasher().hash(password)
+      passwordHash: await new CryptoPasswordHasher().hash(password),
+      role: "ADMIN"
     }
   });
   const foreignSource = await prisma.knowledgeSource.create({
