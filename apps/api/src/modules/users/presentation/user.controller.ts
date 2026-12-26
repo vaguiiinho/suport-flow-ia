@@ -46,8 +46,8 @@ export class UserController {
   @UseGuards(CsrfGuard, TrustedOriginGuard)
   async create(@Req() request: RequestLike, @Body() body: CreateUserDto) {
     const { organizationId, actorId } = this.scope(request);
-    const user = await this.createUser.execute({ organizationId, email: body.email, password: body.password });
-    this.logger.log(`User ${user.id} created by ${actorId}`);
+    const user = await this.createUser.execute({ organizationId, ...body });
+    this.logger.log(`User ${user.id} created as ${user.role} by ${actorId}`);
     return user;
   }
 

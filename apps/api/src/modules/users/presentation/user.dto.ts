@@ -1,5 +1,5 @@
 import { IsIn, IsString, MaxLength } from "class-validator";
-import { AssignableRole, UserStatus } from "../domain/user.entity";
+import { AssignableRole, InitialRole, UserStatus } from "../domain/user.entity";
 
 // The domain validates the format of the email and the length of the password.
 export class CreateUserDto {
@@ -10,10 +10,13 @@ export class CreateUserDto {
   @IsString()
   @MaxLength(128)
   password!: string;
+
+  @IsIn(["ATTENDANT", "CUSTOMER"])
+  role!: InitialRole;
 }
 
 export class ChangeUserRoleDto {
-  @IsIn(["ADMIN", "ATTENDANT"])
+  @IsIn(["ADMIN", "ATTENDANT", "CUSTOMER"])
   role!: AssignableRole;
 }
 

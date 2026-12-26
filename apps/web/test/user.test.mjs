@@ -5,12 +5,13 @@ import { ACTIONS, actionsFor, userErrorMessage, validateNewUser } from "../lib/u
 const user = (values) => ({ id: "ana", login: "ana@example.com", role: "ATTENDANT", status: "ACTIVE", ...values });
 
 test("offers only the actions the API accepts", () => {
-  assert.deepEqual(actionsFor(user(), "me"), ["PROMOTE", "DISABLE"]);
-  assert.deepEqual(actionsFor(user({ role: "ADMIN" }), "me"), ["DEMOTE", "DISABLE"]);
+  assert.deepEqual(actionsFor(user(), "me"), ["MAKE_ADMIN", "MAKE_CUSTOMER", "DISABLE"]);
+  assert.deepEqual(actionsFor(user({ role: "ADMIN" }), "me"), ["MAKE_ATTENDANT", "DISABLE"]);
+  assert.deepEqual(actionsFor(user({ role: "CUSTOMER" }), "me"), ["MAKE_ATTENDANT", "DISABLE"]);
   assert.deepEqual(actionsFor(user({ status: "DISABLED" }), "me"), ["ENABLE"]);
   assert.deepEqual(actionsFor(user({ role: "ADMIN" }), "ana"), []);
   assert.deepEqual(actionsFor(user({ role: "DEMO" }), "me"), []);
-  assert.deepEqual([ACTIONS.PROMOTE.path, ACTIONS.PROMOTE.body], ["role", { role: "ADMIN" }]);
+  assert.deepEqual([ACTIONS.MAKE_ADMIN.path, ACTIONS.MAKE_ADMIN.body], ["role", { role: "ADMIN" }]);
 });
 
 test("new user follows the API rules", () => {

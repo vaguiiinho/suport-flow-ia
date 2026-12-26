@@ -11,6 +11,7 @@ test("only administrators manage users and the knowledge base", () => {
   assert.equal(hasPermission("ATTENDANT", "TICKETS_MANAGE"), true);
 });
 
-test("the demo user has access to nothing besides the chat", () => {
+test("customers and the demo user have access to nothing besides the chat", () => {
+  assert.deepEqual(permissionsOf("CUSTOMER"), []);
   assert.deepEqual(permissionsOf("DEMO"), []);
 });

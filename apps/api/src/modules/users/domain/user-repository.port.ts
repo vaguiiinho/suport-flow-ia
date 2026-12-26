@@ -1,13 +1,13 @@
 import { UniqueEntityId } from "../../../shared/domain/value-objects/unique-entity-id.vo";
 import { Email } from "./email.vo";
-import { AssignableRole, User } from "./user.entity";
+import { InitialRole, User } from "./user.entity";
 
 export interface NewUser {
   id: UniqueEntityId;
   organizationId: string;
   email: Email;
   passwordHash: string;
-  role: AssignableRole;
+  role: InitialRole;
 }
 
 export interface UserRepositoryPort {

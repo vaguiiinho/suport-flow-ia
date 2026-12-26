@@ -1,34 +1,45 @@
 export type PanelUser = {
   id: string;
   login: string;
-  role: "ADMIN" | "ATTENDANT" | "DEMO";
+  role: "ADMIN" | "ATTENDANT" | "CUSTOMER" | "DEMO";
   status: "ACTIVE" | "DISABLED";
 };
 
-export type UserAction = "PROMOTE" | "DEMOTE" | "DISABLE" | "ENABLE";
+/** Administrator access is granted afterwards, as a separate step. */
+export type InitialRole = "CUSTOMER" | "ATTENDANT";
+
+export type UserAction = "MAKE_ADMIN" | "MAKE_ATTENDANT" | "MAKE_CUSTOMER" | "DISABLE" | "ENABLE";
 
 export const ROLE_LABEL: Record<PanelUser["role"], string> = {
   ADMIN: "Administrador",
   ATTENDANT: "Atendente",
+  CUSTOMER: "Cliente",
   DEMO: "Demo"
 };
 
 type ActionDetails = { label: string; description: string; path: "role" | "status"; body: Record<string, string>; done: string };
 
 export const ACTIONS: Record<UserAction, ActionDetails> = {
-  PROMOTE: {
+  MAKE_ADMIN: {
     label: "Tornar administrador",
     description: "vai poder alterar a base de conhecimento e gerenciar usuários, inclusive outros administradores.",
     path: "role",
     body: { role: "ADMIN" },
     done: "agora é administrador."
   },
-  DEMOTE: {
+  MAKE_ATTENDANT: {
     label: "Tornar atendente",
-    description: "perde o acesso de administrador na hora. Continua atendendo tickets e consultando a base.",
+    description: "vai atender tickets e consultar a base de conhecimento, sem alterar a base nem gerenciar usuários. Vale na hora.",
     path: "role",
     body: { role: "ATTENDANT" },
     done: "agora é atendente."
+  },
+  MAKE_CUSTOMER: {
+    label: "Tornar cliente",
+    description: "vai usar só o chat e perde o acesso ao painel na hora.",
+    path: "role",
+    body: { role: "CUSTOMER" },
+    done: "agora é cliente."
   },
   DISABLE: {
     label: "Desativar",
@@ -46,11 +57,18 @@ export const ACTIONS: Record<UserAction, ActionDetails> = {
   }
 };
 
-/** Mirrors the rules of the API, which remains the authority: own and demo accounts cannot be changed. */
+/** One step at a time: a customer becomes an attendant before becoming an administrator. */
+const ROLE_ACTIONS: Record<Exclude<PanelUser["role"], "DEMO">, UserAction[]> = {
+  ADMIN: ["MAKE_ATTENDANT"],
+  ATTENDANT: ["MAKE_ADMIN", "MAKE_CUSTOMER"],
+  CUSTOMER: ["MAKE_ATTENDANT"]
+};
+
+/** The API remains the authority: own and demo accounts cannot be changed. */
 export function actionsFor(user: PanelUser, currentUserId: string): UserAction[] {
   if (user.id === currentUserId || user.role === "DEMO") return [];
   if (user.status === "DISABLED") return ["ENABLE"];
-  return [user.role === "ADMIN" ? "DEMOTE" : "PROMOTE", "DISABLE"];
+  return [...ROLE_ACTIONS[user.role], "DISABLE"];
 }
 
 export function validateNewUser({ email, password }: { email: string; password: string }): string | undefined {

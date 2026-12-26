@@ -5,6 +5,8 @@ import { NotAnAdministratorError, UserRuleError } from "./user-errors";
 export type UserStatus = "ACTIVE" | "DISABLED";
 /** DEMO is not assignable: its password is public and the seed manages the account. */
 export type AssignableRole = Exclude<UserRole, "DEMO">;
+/** Administrator access is granted afterwards, as a separate and explicit step. */
+export type InitialRole = Exclude<AssignableRole, "ADMIN">;
 
 export interface UserProps {
   id: UniqueEntityId;

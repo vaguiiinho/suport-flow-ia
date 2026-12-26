@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import { UniqueEntityId } from "../../../shared/domain/value-objects/unique-entity-id.vo";
 import { PasswordHasherPort } from "../../auth/domain/password-hasher.port";
+import { UserRole } from "../../auth/domain/user-role";
 import { UserRuleError } from "../domain/user-errors";
 import { NewUser, UserRepositoryPort } from "../domain/user-repository.port";
 import { User } from "../domain/user.entity";
@@ -34,7 +35,7 @@ class MemoryUserRepository implements UserRepositoryPort {
     return find(userId);
   }
 
-  add(role: "ADMIN" | "ATTENDANT", login: string, id = UniqueEntityId.create()): User {
+  add(role: UserRole, login: string, id = UniqueEntityId.create()): User {
     const user = User.restore({ id, login, role, status: "ACTIVE", createdAt: new Date(0) });
     this.users.push(user);
     return user;
@@ -43,17 +44,18 @@ class MemoryUserRepository implements UserRepositoryPort {
 
 const hasher: PasswordHasherPort = { hash: async (password) => `hashed:${password}`, verify: async () => false };
 
-test("CreateUser stores a hashed password and always creates an attendant", async () => {
+test("CreateUser stores a hashed password and the chosen role", async () => {
   const users = new MemoryUserRepository();
   const output = await new CreateUserUseCase(users, hasher).execute({
     organizationId,
     email: " Ana@Example.com ",
-    password: "a-long-password"
+    password: "a-long-password",
+    role: "CUSTOMER"
   });
   assert.deepEqual(output, {
     id: users.created[0]!.id.value,
     login: "ana@example.com",
-    role: "ATTENDANT",
+    role: "CUSTOMER",
     status: "ACTIVE",
     createdAt: new Date(0).toISOString()
   });
@@ -63,8 +65,8 @@ test("CreateUser stores a hashed password and always creates an attendant", asyn
 test("CreateUser rejects invalid input before writing", async () => {
   const users = new MemoryUserRepository();
   const useCase = new CreateUserUseCase(users, hasher);
-  await assert.rejects(useCase.execute({ organizationId, email: "ana", password: "a-long-password" }), UserRuleError);
-  await assert.rejects(useCase.execute({ organizationId, email: "a@b.co", password: "short" }), UserRuleError);
+  await assert.rejects(useCase.execute({ organizationId, email: "ana", password: "a-long-password", role: "CUSTOMER" }), UserRuleError);
+  await assert.rejects(useCase.execute({ organizationId, email: "a@b.co", password: "short", role: "CUSTOMER" }), UserRuleError);
   assert.equal(users.created.length, 0);
 });
 
