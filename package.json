@@ -35,14 +35,14 @@
     "eslint": "^10.0.1",
     "globals": "^16.5.0",
     "prettier": "^3.9.1",
-    "typescript": "5.9.3",
+    "typescript": "^6.0.0",
     "typescript-eslint": "^8.62.0"
   },
   "allowScripts": {
-    "@prisma/client@6.12.0": true,
-    "@prisma/engines@6.12.0": true,
+    "@prisma/client@6.19.3": true,
+    "@prisma/engines@6.19.3": true,
     "esbuild@0.28.2": true,
-    "prisma@6.12.0": true,
-    "sharp@0.34.5": true
+    "prisma@6.19.3": true,
+    "sharp@0.35.6": true
   }
 }

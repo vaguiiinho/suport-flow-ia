@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { type ArticleDraft, CONTENT_MAX, saveErrorMessage, type Source, TITLE_MAX, validateDraft, type Visibility } from "../../lib/article";
 import { ModalDialog } from "./modal-dialog";
 
@@ -32,7 +32,7 @@ export function ArticleDialog({ article, save, onSaved, onClose }: Props) {
     if (!changed || window.confirm("Descartar as alterações deste artigo?")) onClose();
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const invalid = validateDraft(draft);
     setError(invalid);

@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { type Source, TITLE_MAX, type Visibility } from "../../lib/article";
 import { type PdfDraft, pdfForm, titleFromFileName, uploadErrorMessage, validatePdf } from "../../lib/pdf";
 import { ModalDialog } from "./modal-dialog";
@@ -26,7 +26,7 @@ export function PdfDialog({ pdf, upload, onSaved, onClose }: Props) {
     if (!sending) onClose();
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const invalid = validatePdf(draft);
     setError(invalid);

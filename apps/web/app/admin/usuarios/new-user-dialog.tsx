@@ -1,6 +1,6 @@
 "use client";
 
-import { type FormEvent, useState } from "react";
+import { type SubmitEvent, useState } from "react";
 import { type PanelUser, userErrorMessage, validateNewUser } from "../../../lib/user";
 import { ModalDialog } from "../modal-dialog";
 import type { PanelRequest } from "../use-panel-request";
@@ -18,7 +18,7 @@ export function NewUserDialog({ request, onCreated, onClose }: Props) {
     if (!saving) onClose();
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const invalid = validateNewUser({ email, password });
     setError(invalid);

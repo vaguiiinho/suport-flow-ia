@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { type FormEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useEffect, useState } from "react";
 import { apiUrl } from "../../lib/api-url";
 
 function loginErrorMessage(status: number): string {
@@ -31,7 +31,7 @@ export function LoginForm({ nextPath }: { nextPath: string }) {
     return () => controller.abort();
   }, [router, nextPath]);
 
-  async function login(event: FormEvent<HTMLFormElement>) {
+  async function login(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     setLoading(true);
     setError(undefined);

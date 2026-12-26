@@ -1,6 +1,6 @@
 "use client";
 
-import { FormEvent, useRef, useState } from "react";
+import { type SubmitEvent, useRef, useState } from "react";
 import { apiUrl } from "../lib/api-url";
 
 type Citation = { chunkId: string; sourceId: string; sourceVersion: number; title: string; page: number | null };
@@ -29,7 +29,7 @@ export function SupportChat() {
     return result.conversationId;
   }
 
-  async function submit(event: FormEvent<HTMLFormElement>) {
+  async function submit(event: SubmitEvent<HTMLFormElement>) {
     event.preventDefault();
     const message = content.trim();
     if (!message || pending) return;
@@ -58,7 +58,7 @@ export function SupportChat() {
   }
 
   async function createTicket() {
-    const lastQuestion = [...messages].reverse().find((message) => message.role === "USER")?.content;
+    const lastQuestion = messages.findLast((message) => message.role === "USER")?.content;
     if (!conversationId || !confirmed || !contact.trim() || !lastQuestion || pending || ticketNumber) return;
     setPending(true);
     setError(undefined);

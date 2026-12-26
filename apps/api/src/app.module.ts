@@ -16,6 +16,6 @@ import { RequestIdMiddleware } from "./shared/observability/request-id.middlewar
 })
 export class AppModule implements NestModule {
   configure(consumer: MiddlewareConsumer): void {
-    consumer.apply(RequestIdMiddleware).forRoutes("*");
+    consumer.apply(RequestIdMiddleware).forRoutes("{*path}");
   }
 }
