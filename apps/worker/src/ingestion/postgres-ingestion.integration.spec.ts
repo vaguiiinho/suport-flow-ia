@@ -2,7 +2,6 @@ import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
 import { Pool } from "pg";
-import { EmbeddingProviderPort } from "../domain/embedding-provider.port";
 import { PostgresIngestionRepository } from "../infrastructure/postgres-ingestion-repository";
 import { TextExtractor } from "./text-extractor";
 import { IngestionWorker } from "./ingestion-worker";
@@ -61,9 +60,9 @@ test(
     await insertSource(otherSourceId, organizationB, randomUUID(), 1, "PENDING", false);
     await pool.query(
       `INSERT INTO "KnowledgeChunk" (
-       "id", "organizationId", "sourceId", "sourceVersion", "visibility", "strategyVersion", "embeddingModel",
-       "embeddingDimensions", "position", "content", "active"
-     ) VALUES ($1, $2, $3, 1, 'PUBLIC', 'legacy-v0', 'legacy', 0, 0, 'Old active chunk', true)`,
+       "id", "organizationId", "sourceId", "sourceVersion", "visibility", "strategyVersion",
+       "position", "content", "active"
+     ) VALUES ($1, $2, $3, 1, 'PUBLIC', 'legacy-v0', 0, 'Old active chunk', true)`,
       [randomUUID(), organizationA, activeSourceId]
     );
     await pool.query(
@@ -87,20 +86,11 @@ test(
     const extractor = {
       extract: async () => [{ content: "Useful support content for indexing.", page: null }]
     } as unknown as TextExtractor;
-    const embeddings: EmbeddingProviderPort = {
-      embed: async (texts) => ({
-        embeddings: texts.map(() => [0.1, 0.2, 0.3]),
-        model: "fake-embedding-v1",
-        dimensions: 3,
-        inputTokens: 3
-      })
-    };
-    const worker = new IngestionWorker(repository, extractor, embeddings, {
+    const worker = new IngestionWorker(repository, extractor, {
       workerId: "worker-integration",
       maxAttempts: 3,
       claimTimeoutMs: 60_000,
       retryBaseMs: 1,
-      batchSize: 10,
       chunkMaxCharacters: 200,
       chunkOverlapCharacters: 20
     });
@@ -117,8 +107,8 @@ test(
         `SELECT "status", "progress" FROM "IngestionJob" WHERE "id" = $1`,
         [pendingJobId]
       ),
-      pool.query<{ organizationId: string; active: boolean; embeddingDimensions: number }>(
-        `SELECT "organizationId", "active", "embeddingDimensions" FROM "KnowledgeChunk" WHERE "sourceId" = $1`,
+      pool.query<{ organizationId: string; active: boolean; searchable: boolean }>(
+        `SELECT "organizationId", "active", "searchVector" @@ to_tsquery('portuguese', 'support') AS "searchable" FROM "KnowledgeChunk" WHERE "sourceId" = $1`,
         [pendingSourceId]
       ),
       pool.query<{ status: string }>(`SELECT "status" FROM "IngestionJob" WHERE "id" = $1`, [otherJobId])
@@ -126,7 +116,7 @@ test(
     assert.equal(oldSource.rows[0]?.active, false);
     assert.deepEqual(newSource.rows[0], { active: true, indexingStatus: "SUCCEEDED" });
     assert.deepEqual(job.rows[0], { status: "SUCCEEDED", progress: 100 });
-    assert.deepEqual(chunks.rows[0], { organizationId: organizationA, active: true, embeddingDimensions: 3 });
+    assert.deepEqual(chunks.rows[0], { organizationId: organizationA, active: true, searchable: true });
     assert.equal(otherJob.rows[0]?.status, "PENDING");
 
     const retrySourceId = randomUUID();
@@ -143,7 +133,7 @@ test(
     if (!claimedRetry) throw new Error("Expected retry job to be claimed");
     await repository.fail(
       claimedRetry,
-      { code: "EMBEDDING_UNAVAILABLE", message: "The embedding provider is unavailable", retryable: true },
+      { code: "INGESTION_UNEXPECTED", message: "The source could not be processed safely", retryable: true },
       3,
       1
     );
@@ -151,7 +141,7 @@ test(
       `SELECT "status", "attempts", "errorCode" FROM "IngestionJob" WHERE "id" = $1`,
       [retryJobId]
     );
-    assert.deepEqual(retry.rows[0], { status: "PENDING", attempts: 1, errorCode: "EMBEDDING_UNAVAILABLE" });
+    assert.deepEqual(retry.rows[0], { status: "PENDING", attempts: 1, errorCode: "INGESTION_UNEXPECTED" });
 
     const interruptedSourceId = randomUUID();
     const interruptedJobId = randomUUID();

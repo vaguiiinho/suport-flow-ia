@@ -32,7 +32,7 @@ export async function seedDemoUser(prisma, organizationId, { email, password }) 
 }
 
 // Creates the missing articles and queues them for the worker. Articles edited or deleted by an attendant are kept
-// as they are. Failed ones are queued again, which recovers from a first run without OPENAI_API_KEY.
+// as they are. Failed ones are queued again.
 export async function seedDemoKnowledge(prisma, organizationId) {
   let created = 0;
   let requeued = 0;

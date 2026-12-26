@@ -16,4 +16,4 @@
 ## Base de conhecimento demo
 - `DEMO_KNOWLEDGE_ENABLED=true` faz o seed criar 6 artigos (5 públicos, 1 interno) e enfileirar a indexação.
 - Idempotente: não recria artigo editado ou excluído; reenfileira os que falharam.
-- Indexação e respostas do chat exigem `OPENAI_API_KEY` na API e no worker.
+- As respostas do chat exigem `GROQ_API_KEY` na API; a indexação não usa API externa.

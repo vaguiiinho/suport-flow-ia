@@ -1,15 +1,17 @@
 export const ASSISTANT_CONFIG = Symbol("ASSISTANT_CONFIG");
 
+// These describe the code below, not the deployment, so they are not configurable.
+const PROMPT_VERSION = "support-answer-v2";
+const RETRIEVAL_STRATEGY_VERSION = "public-text-search-v1";
+
 export interface AssistantConfig {
-  openAiApiKey: string | undefined;
-  openAiBaseUrl: string;
+  groqApiKey: string | undefined;
+  groqBaseUrl: string;
   chatModel: string;
-  embeddingModel: string;
-  embeddingDimensions: number;
   timeoutMs: number;
   retrievalLimit: number;
   maxChunksPerSource: number;
-  minimumSimilarity: number;
+  minimumRelevance: number;
   promptVersion: string;
   retrievalStrategyVersion: string;
 }
@@ -21,21 +23,19 @@ function positiveInteger(value: string | undefined, fallback: number, name: stri
 }
 
 export function readAssistantConfig(environment: NodeJS.ProcessEnv): AssistantConfig {
-  const minimumSimilarity = Number(environment.ASSISTANT_MINIMUM_SIMILARITY ?? "0.65");
-  if (!Number.isFinite(minimumSimilarity) || minimumSimilarity < -1 || minimumSimilarity > 1) {
-    throw new Error("ASSISTANT_MINIMUM_SIMILARITY must be between -1 and 1");
+  const minimumRelevance = Number(environment.ASSISTANT_MINIMUM_RELEVANCE?.trim() || "0.2");
+  if (!Number.isFinite(minimumRelevance) || minimumRelevance < 0 || minimumRelevance > 1) {
+    throw new Error("ASSISTANT_MINIMUM_RELEVANCE must be between 0 and 1");
   }
   return {
-    openAiApiKey: environment.OPENAI_API_KEY?.trim() || undefined,
-    openAiBaseUrl: (environment.OPENAI_BASE_URL?.trim() || "https://api.openai.com/v1").replace(/\/$/, ""),
-    chatModel: environment.OPENAI_CHAT_MODEL?.trim() || "gpt-4.1-mini",
-    embeddingModel: environment.OPENAI_EMBEDDING_MODEL?.trim() || "text-embedding-3-small",
-    embeddingDimensions: positiveInteger(environment.OPENAI_EMBEDDING_DIMENSIONS, 1536, "OPENAI_EMBEDDING_DIMENSIONS"),
+    groqApiKey: environment.GROQ_API_KEY?.trim() || undefined,
+    groqBaseUrl: (environment.GROQ_BASE_URL?.trim() || "https://api.groq.com/openai/v1").replace(/\/$/, ""),
+    chatModel: environment.GROQ_CHAT_MODEL?.trim() || "openai/gpt-oss-120b",
     timeoutMs: positiveInteger(environment.ASSISTANT_TIMEOUT_MS, 15000, "ASSISTANT_TIMEOUT_MS"),
-    retrievalLimit: positiveInteger(environment.ASSISTANT_RETRIEVAL_LIMIT, 12, "ASSISTANT_RETRIEVAL_LIMIT"),
+    retrievalLimit: positiveInteger(environment.ASSISTANT_RETRIEVAL_LIMIT, 6, "ASSISTANT_RETRIEVAL_LIMIT"),
     maxChunksPerSource: positiveInteger(environment.ASSISTANT_MAX_CHUNKS_PER_SOURCE, 2, "ASSISTANT_MAX_CHUNKS_PER_SOURCE"),
-    minimumSimilarity,
-    promptVersion: environment.ASSISTANT_PROMPT_VERSION?.trim() || "support-answer-v1",
-    retrievalStrategyVersion: environment.ASSISTANT_RETRIEVAL_STRATEGY_VERSION?.trim() || "public-cosine-diverse-v1"
+    minimumRelevance,
+    promptVersion: PROMPT_VERSION,
+    retrievalStrategyVersion: RETRIEVAL_STRATEGY_VERSION
   };
 }

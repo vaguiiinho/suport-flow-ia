@@ -3,12 +3,7 @@ import { RetrievedChunk } from "./assistant-types";
 export const RETRIEVAL_REPOSITORY = Symbol("RETRIEVAL_REPOSITORY");
 
 export interface RetrievalRepositoryPort {
-  searchPublic(input: {
-    organizationId: string;
-    embedding: number[];
-    embeddingModel: string;
-    embeddingDimensions: number;
-    limit: number;
-  }): Promise<RetrievedChunk[]>;
+  /** Returns the chunks that share terms with the question, most relevant first. */
+  searchPublic(input: { organizationId: string; question: string; limit: number }): Promise<RetrievedChunk[]>;
   revalidatePublic(organizationId: string, chunkIds: string[]): Promise<RetrievedChunk[]>;
 }

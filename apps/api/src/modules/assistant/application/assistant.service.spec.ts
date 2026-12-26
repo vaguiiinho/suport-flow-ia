@@ -3,7 +3,6 @@ import test from "node:test";
 import { randomUUID } from "node:crypto";
 import { OrganizationContext } from "../../../shared/organization/organization-context";
 import { ChatModelPort } from "../domain/chat-model.port";
-import { QueryEmbeddingProviderPort } from "../domain/embedding-provider.port";
 import { RetrievalRepositoryPort } from "../domain/retrieval-repository.port";
 import { AssistantConfig } from "./assistant-config";
 import { AssistantService } from "./assistant.service";
@@ -15,18 +14,17 @@ const context: OrganizationContext = {
   actor: { kind: "ANONYMOUS", conversationId: randomUUID(), sessionId: randomUUID() }
 };
 const config: AssistantConfig = {
-  openAiApiKey: "test", openAiBaseUrl: "https://example.test/v1", chatModel: "chat-v1", embeddingModel: "embedding-v1",
-  embeddingDimensions: 3, timeoutMs: 1000, retrievalLimit: 12, maxChunksPerSource: 1, minimumSimilarity: 0.7,
+  groqApiKey: "test", groqBaseUrl: "https://example.test/v1", chatModel: "chat-v1", timeoutMs: 1000, retrievalLimit: 12, maxChunksPerSource: 1, minimumRelevance: 0.7,
   promptVersion: "prompt-v1", retrievalStrategyVersion: "retrieval-v1"
 };
-const chunk = (id = randomUUID(), sourceId = randomUUID(), similarity = 0.9) => ({
-  id, sourceId, sourceVersion: 1, title: "Reset password", content: "Use the reset link.", position: 0, page: null, similarity
+const chunk = (id = randomUUID(), sourceId = randomUUID(), relevance = 0.9) => ({
+  id, sourceId, sourceVersion: 1, title: "Reset password", content: "Use the reset link.", position: 0, page: null, relevance
 });
 
 class MemoryRetrievalRepository implements RetrievalRepositoryPort {
   candidates = [chunk()];
   searchedOrganizationId: string | undefined;
-  async searchPublic(input: { organizationId: string; embedding: number[]; embeddingModel: string; embeddingDimensions: number; limit: number }) {
+  async searchPublic(input: { organizationId: string; question: string; limit: number }) {
     this.searchedOrganizationId = input.organizationId;
     return this.candidates;
   }
@@ -35,10 +33,8 @@ class MemoryRetrievalRepository implements RetrievalRepositoryPort {
   }
 }
 
-const embeddings: QueryEmbeddingProviderPort = { embed: async () => ({ embedding: [1, 2, 3], model: "embedding-v1", dimensions: 3 }) };
-
 function service(repository: MemoryRetrievalRepository, chat: ChatModelPort): AssistantService {
-  return new AssistantService(repository, embeddings, chat, config);
+  return new AssistantService(repository, chat, config);
 }
 
 test("answers only with revalidated public chunks and citations from this retrieval", async () => {
@@ -57,6 +53,12 @@ test("does not answer if an attempted citation was not retrieved", async () => {
   const result = await service(repository, chat).answer(context, "Question");
   assert.equal(result.fallback, true);
   assert.deepEqual(result.citations, []);
+});
+
+test("falls back when the model finds no answer in the excerpts", async () => {
+  const chat: ChatModelPort = { answer: async () => ({ answer: "", citationChunkIds: [], model: "chat-v1" }) };
+  const result = await service(new MemoryRetrievalRepository(), chat).answer(context, "Question");
+  assert.equal(result.fallback, true);
 });
 
 test("uses fallback for insufficient evidence and never calls the model", async () => {

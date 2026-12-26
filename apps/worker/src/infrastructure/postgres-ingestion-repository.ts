@@ -1,7 +1,7 @@
 import { Pool, PoolClient } from "pg";
 import { randomUUID } from "node:crypto";
 import { IngestionError } from "../ingestion/errors";
-import { ClaimedIngestionJob, IngestionFailure, IngestionSource, PersistedChunk } from "../ingestion/types";
+import { ClaimedIngestionJob, IngestionChunk, IngestionFailure, IngestionSource } from "../ingestion/types";
 
 interface ClaimRow {
   id: string;
@@ -11,13 +11,6 @@ interface ClaimRow {
   strategyVersion: string;
   attempts: number;
   claimedBy: string;
-}
-
-function vectorLiteral(vector: number[]): string {
-  if (vector.length === 0 || vector.some((value) => !Number.isFinite(value))) {
-    throw new IngestionError("EMBEDDING_RESPONSE_INVALID", "The embedding response contains an invalid vector", true);
-  }
-  return `[${vector.join(",")}]`;
 }
 
 export class PostgresIngestionRepository {
@@ -114,9 +107,7 @@ export class PostgresIngestionRepository {
   async complete(
     job: ClaimedIngestionJob,
     source: IngestionSource,
-    chunks: PersistedChunk[],
-    embeddingModel: string,
-    embeddingDimensions: number
+    chunks: IngestionChunk[]
   ): Promise<void> {
     if (chunks.length === 0)
       throw new IngestionError("SOURCE_WITHOUT_EXTRACTABLE_TEXT", "The source contains no extractable text", false);
@@ -142,7 +133,7 @@ export class PostgresIngestionRepository {
       if (!current) throw new IngestionError("JOB_CLAIM_LOST", "The ingestion job claim is no longer valid", true);
 
       await client.query(`DELETE FROM "KnowledgeChunk" WHERE "sourceId" = $1`, [source.id]);
-      await this.insertChunks(client, source, job.strategyVersion, chunks, embeddingModel, embeddingDimensions);
+      await this.insertChunks(client, source, job.strategyVersion, chunks);
 
       await client.query(
         `UPDATE "KnowledgeChunk" AS chunk
@@ -258,15 +249,13 @@ export class PostgresIngestionRepository {
     client: PoolClient,
     source: IngestionSource,
     strategyVersion: string,
-    chunks: PersistedChunk[],
-    embeddingModel: string,
-    embeddingDimensions: number
+    chunks: IngestionChunk[]
   ): Promise<void> {
     for (let start = 0; start < chunks.length; start += 100) {
       const batch = chunks.slice(start, start + 100);
       const values: unknown[] = [];
       const rows = batch.map((chunk, index) => {
-        const offset = index * 12;
+        const offset = index * 9;
         values.push(
           randomUUID(),
           source.organizationId,
@@ -274,19 +263,16 @@ export class PostgresIngestionRepository {
           source.version,
           source.visibility,
           strategyVersion,
-          embeddingModel,
-          embeddingDimensions,
           chunk.position,
           chunk.page,
-          chunk.content,
-          vectorLiteral(chunk.embedding)
+          chunk.content
         );
-        return `($${offset + 1}, $${offset + 2}, $${offset + 3}, $${offset + 4}, $${offset + 5}, $${offset + 6}, $${offset + 7}, $${offset + 8}, $${offset + 9}, $${offset + 10}, $${offset + 11}, $${offset + 12}::vector, false)`;
+        return `(${Array.from({ length: 9 }, (_, column) => `$${offset + column + 1}`).join(", ")}, false)`;
       });
       await client.query(
         `INSERT INTO "KnowledgeChunk" (
-           "id", "organizationId", "sourceId", "sourceVersion", "visibility", "strategyVersion", "embeddingModel",
-           "embeddingDimensions", "position", "page", "content", "embedding", "active"
+           "id", "organizationId", "sourceId", "sourceVersion", "visibility", "strategyVersion",
+           "position", "page", "content", "active"
          ) VALUES ${rows.join(", ")}`,
         values
       );

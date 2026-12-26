@@ -14,7 +14,7 @@ test("anonymous chat persists fallback replies and creates one ticket only after
   process.env.AUTH_SECURITY_PEPPER = "conversation-ticket-http-pepper-with-at-least-thirty-two-characters";
   process.env.WEB_ORIGIN = trustedOrigin;
   process.env.COOKIE_SECURE = "false";
-  process.env.OPENAI_API_KEY = "";
+  process.env.GROQ_API_KEY = "";
   const prisma = new PrismaService();
   await prisma.$connect();
   const organization = await prisma.organization.create({ data: { name: "Chat HTTP", slug: process.env.DEFAULT_ORGANIZATION_SLUG } });

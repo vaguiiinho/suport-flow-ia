@@ -6,7 +6,8 @@ export interface RetrievedChunk {
   content: string;
   position: number;
   page: number | null;
-  similarity: number;
+  /** Share of the question terms found in the chunk or its title, from 0 to 1. */
+  relevance: number;
 }
 
 export interface Citation {

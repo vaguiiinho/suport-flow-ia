@@ -264,16 +264,20 @@ model KnowledgeChunk {
   sourceVersion       Int
   visibility          KnowledgeVisibility
   strategyVersion     String
-  embeddingModel      String
-  embeddingDimensions Int
+  // Unused since full-text search replaced embeddings (docs/adr/0001-groq-e-busca-textual.md).
+  embeddingModel      String              @default("legacy")
+  embeddingDimensions Int                 @default(0)
   position            Int
   page                Int?
   content             String              @db.Text
   embedding           Unsupported("vector")?
+  // Filled by a database trigger.
+  searchVector        Unsupported("tsvector")?
   active              Boolean             @default(false)
   createdAt           DateTime            @default(now())
 
   @@unique([sourceId, sourceVersion, position])
+  @@index([searchVector], type: Gin)
   @@index([sourceId, active])
   @@index([organizationId, visibility, active])
 }

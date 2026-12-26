@@ -1,10 +1,9 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { EmbeddingProviderPort } from "../domain/embedding-provider.port";
 import { TextExtractor } from "./text-extractor";
 import { IngestionRepositoryPort, IngestionWorker } from "./ingestion-worker";
-import { ClaimedIngestionJob, IngestionFailure, IngestionSource, PersistedChunk } from "./types";
+import { ClaimedIngestionJob, IngestionChunk, IngestionFailure, IngestionSource } from "./types";
 
 const organizationId = randomUUID();
 const sourceId = randomUUID();
@@ -32,7 +31,7 @@ const source: IngestionSource = {
 };
 
 class MemoryRepository implements IngestionRepositoryPort {
-  completeCalls: Array<{ chunks: PersistedChunk[]; source: IngestionSource }> = [];
+  completeCalls: Array<{ chunks: IngestionChunk[]; source: IngestionSource }> = [];
   failures: IngestionFailure[] = [];
   nextSource: IngestionSource | null = source;
 
@@ -48,7 +47,7 @@ class MemoryRepository implements IngestionRepositoryPort {
     return true;
   }
 
-  async complete(_job: ClaimedIngestionJob, completedSource: IngestionSource, chunks: PersistedChunk[]): Promise<void> {
+  async complete(_job: ClaimedIngestionJob, completedSource: IngestionSource, chunks: IngestionChunk[]): Promise<void> {
     this.completeCalls.push({ source: completedSource, chunks });
   }
 
@@ -57,16 +56,15 @@ class MemoryRepository implements IngestionRepositoryPort {
   }
 }
 
-function createWorker(repository: MemoryRepository, embeddingProvider: EmbeddingProviderPort): IngestionWorker {
+function createWorker(repository: MemoryRepository): IngestionWorker {
   const extractor = {
     extract: async () => [{ content: source.content!, page: null }]
   } as unknown as TextExtractor;
-  return new IngestionWorker(repository, extractor, embeddingProvider, {
+  return new IngestionWorker(repository, extractor, {
     workerId: "worker-test",
     maxAttempts: 3,
     claimTimeoutMs: 1000,
     retryBaseMs: 100,
-    batchSize: 5,
     chunkMaxCharacters: 200,
     chunkOverlapCharacters: 20
   });
@@ -74,29 +72,20 @@ function createWorker(repository: MemoryRepository, embeddingProvider: Embedding
 
 test("processes a claimed source, records progress, and completes atomically", async () => {
   const repository = new MemoryRepository();
-  const worker = createWorker(repository, {
-    embed: async (texts) => ({
-      embeddings: texts.map(() => [1, 2, 3]),
-      model: "fake-embedding-v1",
-      dimensions: 3,
-      inputTokens: 4
-    })
-  });
+  const worker = createWorker(repository);
 
   const result = await worker.runOnce();
   assert.deepEqual(result, { processed: true, jobId: job.id });
   assert.equal(repository.failures.length, 0);
   assert.equal(repository.completeCalls.length, 1);
-  assert.equal(repository.completeCalls[0]?.chunks[0]?.embedding.length, 3);
+  assert.equal(repository.completeCalls[0]?.chunks[0]?.content, source.content);
   assert.equal(repository.completeCalls[0]?.chunks[0]?.position, 0);
 });
 
 test("never completes a job when the source does not belong to its organization", async () => {
   const repository = new MemoryRepository();
   repository.nextSource = { ...source, organizationId: randomUUID() };
-  const worker = createWorker(repository, {
-    embed: async () => ({ embeddings: [], model: "fake", dimensions: 3, inputTokens: 0 })
-  });
+  const worker = createWorker(repository);
 
   const result = await worker.runOnce();
   assert.equal(result.failure?.code, "SOURCE_NOT_FOUND");

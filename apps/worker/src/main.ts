@@ -6,7 +6,6 @@ import { readWorkerConfig } from "./ingestion/config";
 import { IngestionWorker } from "./ingestion/ingestion-worker";
 import { TextExtractor } from "./ingestion/text-extractor";
 import { LocalFileReader } from "./infrastructure/local-file-reader";
-import { OpenAiEmbeddingProvider } from "./infrastructure/openai-embedding-provider";
 import { PostgresIngestionRepository } from "./infrastructure/postgres-ingestion-repository";
 
 const connectionString = process.env.DATABASE_URL;
@@ -20,13 +19,11 @@ const repository = new PostgresIngestionRepository(pool);
 const worker = new IngestionWorker(
   repository,
   new TextExtractor(new LocalFileReader(config.fileStorageRoot)),
-  new OpenAiEmbeddingProvider(config.embedding),
   {
     workerId: config.workerId,
     maxAttempts: config.maxAttempts,
     claimTimeoutMs: config.claimTimeoutMs,
     retryBaseMs: config.retryBaseMs,
-    batchSize: config.batchSize,
     chunkMaxCharacters: config.chunkMaxCharacters,
     chunkOverlapCharacters: config.chunkOverlapCharacters
   }

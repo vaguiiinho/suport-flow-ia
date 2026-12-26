@@ -35,10 +35,6 @@ export interface IngestionChunk extends TextFragment {
   position: number;
 }
 
-export interface PersistedChunk extends IngestionChunk {
-  embedding: number[];
-}
-
 export interface IngestionFailure {
   code: string;
   message: string;
