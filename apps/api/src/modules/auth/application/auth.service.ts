@@ -153,12 +153,15 @@ export class AuthService {
     });
   }
 
-  async createAnonymousSession(): Promise<AnonymousSessionResult> {
+  /** `replacedToken` is the session the browser is about to lose: revoked, so nobody expects its owner to come back. */
+  async createAnonymousSession(userId: string | null = null, replacedToken?: string): Promise<AnonymousSessionResult> {
     const organization = await this.defaultOrganization();
+    if (replacedToken) await this.repository.revokeAnonymousSession(this.tokens.hash(replacedToken));
     const sessionToken = this.tokens.issue();
     const expiresAt = new Date(Date.now() + this.config.anonymousSessionTtlSeconds * 1000);
     const session = await this.repository.createAnonymousSession({
       organizationId: organization.id,
+      userId,
       tokenHash: this.tokens.hash(sessionToken),
       expiresAt
     });
@@ -177,11 +180,15 @@ export class AuthService {
     };
   }
 
-  async resolveAnonymousSession(rawToken: string | undefined): Promise<OrganizationContext> {
+  async resolveAnonymousSession(rawToken: string | undefined, userId: string | null = null): Promise<OrganizationContext> {
     if (!rawToken) throw new InvalidSessionError("Missing anonymous session");
     const session = await this.repository.findAnonymousSessionByTokenHash(this.tokens.hash(rawToken));
     if (!session || session.revokedAt || session.expiresAt.getTime() <= Date.now() || !session.organization.active) {
       throw new InvalidSessionError("Invalid anonymous session");
+    }
+    // Private to whoever created it, even when the browser is shared. That includes a session created by nobody.
+    if (session.userId !== userId) {
+      throw new InvalidSessionError("Anonymous session belongs to another user");
     }
     return {
       organizationId: session.organizationId,

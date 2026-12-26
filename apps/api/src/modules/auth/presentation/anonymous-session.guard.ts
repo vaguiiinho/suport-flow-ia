@@ -3,6 +3,7 @@ import { AuthService } from "../application/auth.service";
 import { InvalidSessionError } from "../domain/auth-errors";
 import { ANONYMOUS_SESSION_COOKIE } from "./auth.constants";
 import { readCookie, RequestLike } from "./http-types";
+import { readSignedInUserId } from "./signed-in-user";
 
 @Injectable()
 export class AnonymousSessionGuard implements CanActivate {
@@ -12,7 +13,8 @@ export class AnonymousSessionGuard implements CanActivate {
     const request = context.switchToHttp().getRequest<RequestLike>();
     try {
       request.organizationContext = await this.authService.resolveAnonymousSession(
-        readCookie(request, ANONYMOUS_SESSION_COOKIE)
+        readCookie(request, ANONYMOUS_SESSION_COOKIE),
+        await readSignedInUserId(this.authService, request)
       );
       return true;
     } catch (error) {

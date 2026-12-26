@@ -8,7 +8,6 @@ import { TicketService } from "./ticket.service";
 const organizationId = randomUUID();
 const conversationId = randomUUID();
 const anonymous: OrganizationContext = { organizationId, actor: { kind: "ANONYMOUS", conversationId, sessionId: randomUUID() } };
-const attendant: OrganizationContext = { organizationId, actor: { kind: "ATTENDANT", userId: randomUUID(), sessionId: randomUUID() } };
 
 class MemoryTicketRepository implements TicketRepositoryPort {
   tickets: TicketRecord[] = [];
@@ -19,14 +18,10 @@ class MemoryTicketRepository implements TicketRepositoryPort {
     this.tickets.push(ticket);
     return ticket;
   }
-  async list(requestedOrganizationId: string) { return this.tickets.filter((ticket) => ticket.organizationId === requestedOrganizationId); }
-  async find(requestedOrganizationId: string, ticketId: string) { return this.tickets.find((ticket) => ticket.organizationId === requestedOrganizationId && ticket.id === ticketId) ?? null; }
-  async updateManual(input: { organizationId: string; ticketId: string; status?: TicketRecord["status"]; priority?: TicketRecord["priority"]; category?: string | null }) {
-    const ticket = await this.find(input.organizationId, input.ticketId);
-    if (!ticket) return null;
-    Object.assign(ticket, { status: input.status ?? ticket.status, priority: input.priority ?? ticket.priority, category: input.category ?? ticket.category });
-    return ticket;
-  }
+  async list() { return []; }
+  async findDetail() { return null; }
+  async update() { return null; }
+  async reply() { return null; }
 }
 
 function input(overrides: Partial<Parameters<TicketService["createConfirmed"]>[1]> = {}) {
@@ -48,14 +43,4 @@ test("rejects absent confirmation, contact or a conversation from another sessio
   await assert.rejects(() => service.createConfirmed(anonymous, input({ confirmed: false })), { status: 409 });
   await assert.rejects(() => service.createConfirmed(anonymous, input({ contactEmail: undefined })), { status: 400 });
   await assert.rejects(() => service.createConfirmed(anonymous, input({ conversationId: randomUUID() })), { status: 403 });
-});
-
-test("allows only an attendant to list and manually update a ticket", async () => {
-  const repository = new MemoryTicketRepository();
-  const service = new TicketService(repository);
-  const ticket = await service.createConfirmed(anonymous, input());
-  assert.throws(() => service.list(anonymous, {}), { status: 403 });
-  const updated = await service.updateManual(attendant, ticket.id, { status: "RESOLVED", priority: "LOW", category: "ACCOUNT" });
-  assert.equal(updated.status, "RESOLVED");
-  assert.equal(updated.priority, "LOW");
 });

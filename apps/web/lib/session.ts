@@ -26,6 +26,12 @@ export async function requirePanel(path: string, permission: Permission): Promis
   return user;
 }
 
+export class ApiError extends Error {
+  constructor(resource: string, readonly status: number) {
+    super(`GET ${resource} failed with status ${status}`);
+  }
+}
+
 /** Reads from the API as the current user. Without a valid session, redirects to the login page and back to `path`. */
 export async function apiGet<T>(resource: string, path: string): Promise<T> {
   const token = (await cookies()).get(ATTENDANT_SESSION_COOKIE)?.value;
@@ -38,6 +44,6 @@ export async function apiGet<T>(resource: string, path: string): Promise<T> {
   });
   if (response.status === 401) redirect(loginPath(path));
   // Any other failure is an outage, not a missing session: error.tsx handles it.
-  if (!response.ok) throw new Error(`GET ${resource} failed with status ${response.status}`);
+  if (!response.ok) throw new ApiError(resource, response.status);
   return (await response.json()) as T;
 }

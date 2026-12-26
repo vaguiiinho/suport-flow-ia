@@ -39,6 +39,7 @@ enum MessageRole {
   USER
   ASSISTANT
   SYSTEM
+  ATTENDANT
 }
 
 enum TicketStatus {
@@ -110,6 +111,8 @@ model User {
   status       UserStatus   @default(ACTIVE)
   sessions     AttendantSession[]
   authEvents   AuthEvent[]
+  messages     Message[]
+  anonymousSessions AnonymousSession[]
   createdAt    DateTime     @default(now())
   updatedAt    DateTime     @updatedAt
 
@@ -154,6 +157,8 @@ model AnonymousSession {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   conversationId String       @unique @db.Uuid
   conversation   Conversation @relation(fields: [conversationId], references: [id], onDelete: Cascade)
+  userId         String?      @db.Uuid
+  user           User?        @relation(fields: [userId], references: [id], onDelete: Cascade)
   tokenHash      String       @unique
   expiresAt      DateTime
   revokedAt      DateTime?
@@ -161,6 +166,7 @@ model AnonymousSession {
   createdAt      DateTime     @default(now())
 
   @@index([organizationId, revokedAt, expiresAt])
+  @@index([userId])
   @@index([expiresAt])
 }
 
@@ -187,8 +193,11 @@ model Message {
   role           MessageRole
   content        String       @db.Text
   citations      Json?
+  authorUserId   String?      @db.Uuid
+  author         User?        @relation(fields: [authorUserId], references: [id], onDelete: SetNull)
   createdAt      DateTime     @default(now())
 
+  @@index([authorUserId])
   @@index([conversationId, createdAt])
 }
 

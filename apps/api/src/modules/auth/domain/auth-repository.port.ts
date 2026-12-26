@@ -33,6 +33,7 @@ export interface AnonymousSessionRecord {
   id: string;
   organizationId: string;
   conversationId: string;
+  userId: string | null;
   expiresAt: Date;
   revokedAt: Date | null;
   organization: { active: boolean };
@@ -68,8 +69,10 @@ export interface AuthRepositoryPort {
   revokeAttendantSession(sessionId: string, revokedAt: Date): Promise<void>;
   createAnonymousSession(input: {
     organizationId: string;
+    userId: string | null;
     tokenHash: string;
     expiresAt: Date;
   }): Promise<AnonymousSessionRecord>;
+  revokeAnonymousSession(tokenHash: string): Promise<void>;
   findAnonymousSessionByTokenHash(tokenHash: string): Promise<AnonymousSessionRecord | null>;
 }

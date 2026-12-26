@@ -3,7 +3,8 @@ import { AssistantModule } from "../assistant/assistant.module";
 import { AuthModule } from "../auth/auth.module";
 import { CONVERSATION_CONFIG, readConversationConfig } from "./application/conversation-config";
 import { ConversationService } from "./application/conversation.service";
-import { CONVERSATION_REPOSITORY } from "./domain/conversation-repository.port";
+import { ListVisitorMessagesUseCase } from "./application/list-visitor-messages.use-case";
+import { CONVERSATION_REPOSITORY, ConversationRepositoryPort } from "./domain/conversation-repository.port";
 import { PrismaConversationRepository } from "./infrastructure/prisma-conversation.repository";
 import { ConversationController } from "./presentation/conversation.controller";
 
@@ -13,7 +14,12 @@ import { ConversationController } from "./presentation/conversation.controller";
   providers: [
     ConversationService,
     { provide: CONVERSATION_CONFIG, useFactory: () => readConversationConfig(process.env) },
-    { provide: CONVERSATION_REPOSITORY, useClass: PrismaConversationRepository }
+    { provide: CONVERSATION_REPOSITORY, useClass: PrismaConversationRepository },
+    {
+      provide: ListVisitorMessagesUseCase,
+      useFactory: (conversations: ConversationRepositoryPort) => new ListVisitorMessagesUseCase(conversations),
+      inject: [CONVERSATION_REPOSITORY]
+    }
   ]
 })
 export class ConversationsModule {}
