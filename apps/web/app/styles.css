@@ -151,7 +151,7 @@ main.panel { padding-top: 32px; }
 .admin-card select { padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #091a2d; color: var(--text); font: inherit; }
 .secondary-button { border: 1px solid var(--border); background: transparent; color: var(--accent); }
 .card-actions { display: flex; flex-wrap: wrap; align-self: end; gap: 8px; }
-.card-actions button { min-height: 44px; }
+.card-actions button { min-height: 44px; padding-inline: 12px; }
 .user-list { display: grid; gap: 10px; margin: 16px 0 0; padding: 0; list-style: none; }
 .user-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 20px; padding: 14px 16px; border: 1px solid var(--border); border-radius: 14px; background: rgba(16, 40, 68, .62); }
 .user-row.disabled { border-style: dashed; background: transparent; }
@@ -194,6 +194,9 @@ main.panel { padding-top: 32px; }
     margin-top: 56px;
     padding: 24px;
   }
+  .chat.admin { padding: 18px; }
+  .tabs { gap: 2px; padding: 5px; }
+  .tabs a { flex: 1 0 auto; justify-content: center; padding: 0 10px; font-size: .92rem; }
   .chat-heading { display: grid; }
   .message { max-width: 100%; }
 }

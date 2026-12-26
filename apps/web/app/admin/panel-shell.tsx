@@ -5,7 +5,7 @@ import { SiteNav } from "../site-nav";
 
 const TABS: ReadonlyArray<{ href: string; label: string; permission: Permission }> = [
   { href: "/admin", label: "Tickets", permission: "TICKETS_MANAGE" },
-  { href: "/admin/conhecimento", label: "Base de conhecimento", permission: "KNOWLEDGE_READ" },
+  { href: "/admin/conhecimento", label: "Conhecimento", permission: "KNOWLEDGE_READ" },
   { href: "/admin/usuarios", label: "Usuários", permission: "USERS_MANAGE" }
 ];
 
