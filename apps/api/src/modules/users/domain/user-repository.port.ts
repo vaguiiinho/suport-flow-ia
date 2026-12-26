@@ -16,7 +16,7 @@ export interface UserRepositoryPort {
   create(user: NewUser): Promise<User>;
   /**
    * Loads and locks the actor and the target, applies the change and saves the target, all in one transaction. Without
-   * the lock, two administrators could demote each other at the same time. Disabling a user also ends their sessions.
+   * the lock, two administrators could demote each other at the same time. Disabling or enabling a user ends their sessions.
    */
   update(
     input: { organizationId: string; actorId: UniqueEntityId; userId: UniqueEntityId },

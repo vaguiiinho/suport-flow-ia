@@ -61,7 +61,8 @@ export class PrismaUserRepository implements UserRepositoryPort {
         where: { id: row.id },
         data: { role: target.role, status: target.status }
       });
-      if (target.status === "DISABLED") {
+      // Also when enabling: a login that raced with the disabling may have left a session behind.
+      if (target.status !== row.status) {
         await transaction.attendantSession.updateMany({
           where: { organizationId, userId: row.id, revokedAt: null },
           data: { revokedAt: new Date() }

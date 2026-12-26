@@ -2,6 +2,8 @@
 
 - **Data:** 2026-12-26
 - **Spec:** `docs/specs/papeis-e-admin.md`. Exemplos para teste manual em `docs/exemplos/`.
+- **Agentes:** orquestrador implementou e testou; `reviewer` aprovou sem 🔴. Duas sugestões foram aplicadas: encerrar sessões
+  também ao reativar e compartilhar o token CSRF entre mudanças simultâneas.
 - **Branches (empilhadas):** `ci/lint-e-testes` → `feat/atualizar-excluir-documentos` → `feat/gestao-de-usuarios`.
 
 ## Decisões
@@ -21,3 +23,5 @@
 - Redefinir a senha de um usuário pela tela; hoje, use `prisma/create-user.mjs` com `USER_RESET_PASSWORD=true`.
 - Mudar só o título ou a visibilidade de um PDF exige reenviar o arquivo.
 - O worker encerra se perder a conexão com o banco; em produção, o Docker o reinicia.
+- Registrar promoções e desativações em `AuthEvent`; hoje ficam só no log da API.
+- PR não roda build nem typecheck; erro de tipo só aparece no build da `main`, antes do deploy.

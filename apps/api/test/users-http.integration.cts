@@ -110,6 +110,8 @@ test("administrators manage the users of their own organization", async (context
   assert.equal((await call("PATCH", `/users/${ana}/status`, { status: "DISABLED" })).body.status, "DISABLED");
   assert.equal((await anaSession.call("GET", "/users")).status, 401);
   assert.equal((await login("ana@example.com")).status, 401);
+  // Same as a login that read the user before the disabling and stored the session after it.
+  await prisma.attendantSession.updateMany({ where: { userId: ana }, data: { revokedAt: null } });
   assert.equal((await call("PATCH", `/users/${ana}/status`, { status: "ACTIVE" })).body.status, "ACTIVE");
   assert.equal((await anaSession.call("GET", "/users")).status, 401);
 
