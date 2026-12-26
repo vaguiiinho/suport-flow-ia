@@ -120,11 +120,11 @@ h1 {
 .citations li { padding: 5px 8px; border-radius: 999px; font-size: .82rem; background: rgba(114, 230, 193, .12); color: #d8f8ec; }
 .composer { display: grid; gap: 9px; margin-top: 20px; }
 .composer label, .escalation label { font-weight: 700; }
-.composer textarea, .composer input, .escalation input { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #091a2d; color: var(--text); font: inherit; resize: vertical; }
+.composer textarea, .composer input, .composer select, .escalation input { width: 100%; border: 1px solid var(--border); border-radius: 12px; padding: 12px; background: #091a2d; color: var(--text); font: inherit; resize: vertical; }
 .composer > div { display: flex; align-items: center; justify-content: space-between; gap: 12px; color: var(--muted); font-size: .85rem; }
 button { border: 0; border-radius: 10px; padding: 11px 15px; background: var(--accent); color: #062019; font: inherit; font-weight: 750; cursor: pointer; }
 button:disabled { cursor: wait; opacity: .6; }
-button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px solid #f4ce92; outline-offset: 3px; }
+button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f4ce92; outline-offset: 3px; }
 .link-button { margin: 4px 0; padding: 0; color: var(--accent); background: transparent; text-decoration: underline; }
 .escalation { display: grid; gap: 10px; margin-top: 20px; padding: 20px; border: 1px solid rgba(244, 206, 146, .45); border-radius: 16px; background: rgba(75, 57, 27, .25); }
 .escalation h3, .escalation p { margin: 0; }
@@ -142,6 +142,17 @@ button:focus-visible, textarea:focus-visible, input:focus-visible { outline: 3px
 .admin-card small { color: var(--muted); }
 .admin-card label { display: grid; gap: 6px; font-size: .9rem; }
 .admin-card select { padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #091a2d; color: var(--text); font: inherit; }
+.secondary-button { border: 1px solid var(--border); background: transparent; color: var(--accent); }
+.admin-card .secondary-button { align-self: end; justify-self: start; min-height: 44px; }
+.section-heading { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px; margin-top: 36px; }
+.section-heading h2 { margin: 0; }
+.section-heading button, .dialog-actions button { min-height: 44px; }
+.notice { min-height: 1.5em; margin: 12px 0 0; color: var(--accent); }
+.article-dialog { width: min(720px, calc(100% - 24px)); max-height: calc(100dvh - 24px); padding: clamp(18px, 4vw, 32px); overflow-y: auto; border: 1px solid var(--border); border-radius: 20px; background: linear-gradient(145deg, var(--surface-strong), #0b1b2d); color: var(--text); }
+.article-dialog::backdrop { background: rgba(3, 9, 17, .72); }
+.article-dialog h2 { margin: 0; }
+.article-dialog small { color: var(--muted); }
+.composer > .dialog-actions { justify-content: flex-end; margin-top: 8px; font-size: 1rem; }
 .login { max-width: 520px; margin-inline: auto; }
 .login button { min-height: 44px; margin-top: 8px; }
 .site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-bottom: 40px; color: var(--muted); font-size: .92rem; }
