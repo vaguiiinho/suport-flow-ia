@@ -3,17 +3,18 @@ import { PasswordHasherPort } from "../../auth/domain/password-hasher.port";
 import { Email } from "../domain/email.vo";
 import { Password } from "../domain/password.vo";
 import { UserRepositoryPort } from "../domain/user-repository.port";
+import { InitialRole } from "../domain/user.entity";
 import { toUserOutput, UserOutput } from "./user-output";
 
 export interface CreateUserInput {
   organizationId: string;
   email: string;
   password: string;
+  role: InitialRole;
 }
 
 export type CreateUserOutput = UserOutput;
 
-/** New users start as attendants. Administrator access is granted afterwards, as a separate and explicit step. */
 export class CreateUserUseCase {
   constructor(
     private readonly users: UserRepositoryPort,
@@ -28,7 +29,7 @@ export class CreateUserUseCase {
       organizationId: input.organizationId,
       email,
       passwordHash: await this.passwordHasher.hash(password.value),
-      role: "ATTENDANT"
+      role: input.role
     });
     return toUserOutput(user);
   }

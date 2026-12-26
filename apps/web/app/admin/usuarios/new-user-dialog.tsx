@@ -1,15 +1,21 @@
 "use client";
 
 import { type SubmitEvent, useState } from "react";
-import { type PanelUser, userErrorMessage, validateNewUser } from "../../../lib/user";
+import { type InitialRole, type PanelUser, userErrorMessage, validateNewUser } from "../../../lib/user";
 import { ModalDialog } from "../modal-dialog";
 import type { PanelRequest } from "../use-panel-request";
+
+const ROLE_HINT: Record<InitialRole, string> = {
+  CUSTOMER: "Usa só o chat: fala com o assistente e pede atendimento humano.",
+  ATTENDANT: "Atende tickets e consulta a base. Depois, você pode torná-lo administrador."
+};
 
 type Props = { request: PanelRequest; onCreated: (user: PanelUser) => void; onClose: () => void };
 
 export function NewUserDialog({ request, onCreated, onClose }: Props) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [role, setRole] = useState<InitialRole>("CUSTOMER");
   const [visible, setVisible] = useState(false);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -25,7 +31,7 @@ export function NewUserDialog({ request, onCreated, onClose }: Props) {
     if (invalid) return;
     setSaving(true);
     try {
-      const response = await request("/users", "POST", { email, password });
+      const response = await request("/users", "POST", { email, password, role });
       const result = (await response.json().catch(() => undefined)) as (PanelUser & { code?: string }) | undefined;
       if (response.ok && result) return onCreated(result);
       setError(userErrorMessage(response.status, result?.code));
@@ -39,7 +45,12 @@ export function NewUserDialog({ request, onCreated, onClose }: Props) {
     <ModalDialog titleId="new-user-title" onRequestClose={requestClose}>
       <h2 id="new-user-title">Novo usuário</h2>
       <form className="composer" onSubmit={submit} noValidate>
-        <p className="dialog-hint">O usuário começa como atendente. Depois, você pode torná-lo administrador.</p>
+        <label htmlFor="new-user-role">Papel</label>
+        <select id="new-user-role" value={role} disabled={saving} aria-describedby="new-user-role-hint" onChange={(event) => setRole(event.target.value as InitialRole)}>
+          <option value="CUSTOMER">Cliente</option>
+          <option value="ATTENDANT">Atendente</option>
+        </select>
+        <small id="new-user-role-hint">{ROLE_HINT[role]}</small>
         <label htmlFor="new-user-email">E-mail</label>
         <input id="new-user-email" type="email" autoComplete="off" value={email} maxLength={254} disabled={saving} onChange={(event) => { setError(undefined); setEmail(event.target.value); }} />
         <label htmlFor="new-user-password">Senha</label>

@@ -41,6 +41,8 @@ test("administrators manage the users of their own organization", async (context
     await app.close();
     const where = { organizationId: { in: [organizationId, foreignOrganizationId] } };
     await prisma.authEvent.deleteMany({ where });
+    await prisma.anonymousSession.deleteMany({ where });
+    await prisma.conversation.deleteMany({ where });
     await prisma.attendantSession.deleteMany({ where });
     await prisma.user.deleteMany({ where });
     await prisma.organization.deleteMany({ where: { id: where.organizationId } });
@@ -74,17 +76,19 @@ test("administrators manage the users of their own organization", async (context
 
   const { call } = await login("admin@example.com");
 
-  const created = await call("POST", "/users", { email: " Ana@Example.com ", password });
+  const created = await call("POST", "/users", { email: " Ana@Example.com ", password, role: "ATTENDANT" });
   assert.equal(created.status, 201);
   assert.deepEqual([created.body.login, created.body.role, created.body.status], ["ana@example.com", "ATTENDANT", "ACTIVE"]);
   const ana = created.body.id;
 
-  const duplicate = await call("POST", "/users", { email: "ana@example.com", password });
+  const duplicate = await call("POST", "/users", { email: "ana@example.com", password, role: "CUSTOMER" });
   assert.deepEqual([duplicate.status, duplicate.body.code], [409, "EMAIL_IN_USE"]);
-  const weak = await call("POST", "/users", { email: "bia@example.com", password: "short" });
+  const weak = await call("POST", "/users", { email: "bia@example.com", password: "short", role: "CUSTOMER" });
   assert.deepEqual([weak.status, weak.body.code], [422, "PASSWORD_INVALID"]);
-  assert.equal((await call("POST", "/users", { email: "bia@example.com", password, role: "ADMIN" })).status, 400);
-  assert.equal((await call("POST", "/users", { email: "c@example.com", password }, { "x-csrf-token": "wrong" })).status, 403);
+  for (const role of ["ADMIN", "DEMO", undefined]) {
+    assert.equal((await call("POST", "/users", { email: "bia@example.com", password, role })).status, 400, role);
+  }
+  assert.equal((await call("POST", "/users", { email: "c@example.com", password, role: "CUSTOMER" }, { "x-csrf-token": "wrong" })).status, 403);
 
   const list = await call("GET", "/users");
   assert.deepEqual(list.body.map((user) => user.login), ["admin@example.com", "ana@example.com", "demo"]);
@@ -105,6 +109,17 @@ test("administrators manage the users of their own organization", async (context
   await rejected(`/users/${demo.id}/role`, { role: "ADMIN" }, 422, "DEMO_ACCOUNT");
   await rejected(`/users/${foreign.id}/role`, { role: "ADMIN" }, 404, "USER_NOT_FOUND");
   await rejected(`/users/${ana}/role`, { role: "DEMO" }, 400);
+
+  // A customer signs in, reaches only the chat, and loses the panel access right after being changed back.
+  const customer = await call("POST", "/users", { email: "cliente@example.com", password, role: "CUSTOMER" });
+  assert.deepEqual([customer.status, customer.body.role], [201, "CUSTOMER"]);
+  const customerSession = await login("cliente@example.com");
+  assert.equal((await customerSession.call("POST", "/anonymous-sessions")).status, 201);
+  assert.equal((await customerSession.call("GET", "/tickets")).status, 403);
+  assert.equal((await call("PATCH", `/users/${customer.body.id}/role`, { role: "ATTENDANT" })).body.role, "ATTENDANT");
+  assert.equal((await customerSession.call("GET", "/tickets")).status, 200);
+  assert.equal((await call("PATCH", `/users/${customer.body.id}/role`, { role: "CUSTOMER" })).body.role, "CUSTOMER");
+  assert.equal((await customerSession.call("GET", "/tickets")).status, 403);
 
   // Disabling ends the open sessions for good: enabling the user again does not bring them back.
   assert.equal((await call("PATCH", `/users/${ana}/status`, { status: "DISABLED" })).body.status, "DISABLED");

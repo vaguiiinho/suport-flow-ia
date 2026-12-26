@@ -14,6 +14,7 @@ enum UserRole {
   ATTENDANT
   ADMIN
   DEMO
+  CUSTOMER
 }
 
 enum UserStatus {

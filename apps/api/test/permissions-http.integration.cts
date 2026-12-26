@@ -25,6 +25,7 @@ test("each role reaches only the routes it is allowed to use", async (context) =
     data: [
       { organizationId, email: "admin@example.com", passwordHash, role: "ADMIN" },
       { organizationId, email: "agent@example.com", passwordHash, role: "ATTENDANT" },
+      { organizationId, email: "customer@example.com", passwordHash, role: "CUSTOMER" },
       { organizationId, email: "demo", passwordHash, role: "DEMO" }
     ]
   });
@@ -68,6 +69,7 @@ test("each role reaches only the routes it is allowed to use", async (context) =
   const roles = [
     { email: "admin@example.com", allowed: ["read", "tickets", "manage", "users"] },
     { email: "agent@example.com", allowed: ["read", "tickets"] },
+    { email: "customer@example.com", allowed: [] },
     { email: "demo", allowed: [] }
   ];
 

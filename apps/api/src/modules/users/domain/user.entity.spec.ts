@@ -29,6 +29,8 @@ test("an administrator promotes, demotes, disables and enables another user", ()
   assert.equal(target.role, "ADMIN");
   target.changeRole("ATTENDANT", admin);
   assert.equal(target.role, "ATTENDANT");
+  target.changeRole("CUSTOMER", admin);
+  assert.equal(target.role, "CUSTOMER");
   target.changeStatus("DISABLED", admin);
   assert.equal(target.status, "DISABLED");
   target.changeStatus("ACTIVE", admin);
@@ -36,7 +38,7 @@ test("an administrator promotes, demotes, disables and enables another user", ()
 });
 
 test("only an active administrator manages users", () => {
-  for (const actor of [user(), user({ role: "DEMO" }), user({ role: "ADMIN", status: "DISABLED" })]) {
+  for (const actor of [user(), user({ role: "CUSTOMER" }), user({ role: "DEMO" }), user({ role: "ADMIN", status: "DISABLED" })]) {
     const target = user();
     assert.throws(() => target.changeRole("ADMIN", actor), NotAnAdministratorError);
     assert.throws(() => target.changeStatus("DISABLED", actor), NotAnAdministratorError);

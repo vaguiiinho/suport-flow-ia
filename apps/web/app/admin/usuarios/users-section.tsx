@@ -27,7 +27,7 @@ export function UsersSection({ currentUserId, initialUsers }: { currentUserId: s
 
   function created(user: PanelUser) {
     setUsers((current) => [...current, user].sort((a, b) => a.login.localeCompare(b.login)));
-    setNotice(`${user.login} criado como atendente.`);
+    setNotice(`${user.login} criado como ${ROLE_LABEL[user.role].toLowerCase()}.`);
     setCreating(false);
   }
 
