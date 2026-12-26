@@ -8,10 +8,10 @@
 ## Verificação
 - `bash -n`, ShellCheck e actionlint (só avisos informativos SC2029): PASS.
 - `deploy.sh` com Docker simulado: sucesso, rede ausente, senha curta, falha no backup e API não saudável: PASS.
-- Não verificado: deploy real na VPS (sem Docker no ambiente). Testes da aplicação não rodados: só infraestrutura mudou.
+- Deploy real: run 20 (`1.0.20`), containers saudáveis, login e API respondendo 200.
+- Testes da aplicação não rodados: só infraestrutura mudou.
 
 ## Follow-ups
 - Pipeline publica sem rodar testes nem lint.
 - O backup não inclui o volume `knowledge_files` (PDFs).
-- Portas 3001 e 3000 ficam publicadas em todas as interfaces da VPS, contornando o nginx.
 - Dois pushes próximos podem terminar o build fora de ordem e publicar a versão mais antiga por último.

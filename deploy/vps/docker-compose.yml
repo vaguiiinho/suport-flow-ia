@@ -1,5 +1,6 @@
 # Compose de produção. O nginx fica em outro compose (projeto de infra) e chega aos containers pela rede externa
-# projects-deploy-proxy, usando os aliases suport-flow-ia-*. APP_VERSION é gravada no .env pelo deploy.sh.
+# projects-deploy-proxy, usando os aliases suport-flow-ia-*. Não publique portas aqui (`ports`): só o nginx fica exposto.
+# APP_VERSION é gravada no .env pelo deploy.sh.
 name: suport-flow-ia
 
 services:
@@ -32,8 +33,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
-    ports:
-      - "${API_PORT:-3001}:3001"
+    expose:
+      - "3001"
     healthcheck:
       test: ["CMD", "node", "healthcheck.mjs"]
       interval: 15s
@@ -84,8 +85,8 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    ports:
-      - "${WEB_PORT:-3000}:3000"
+    expose:
+      - "3000"
     healthcheck:
       test: ["CMD", "node", "healthcheck.mjs"]
       interval: 15s
