@@ -1,7 +1,8 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { type ArticleDraft, CONTENT_MAX, saveErrorMessage, type Source, TITLE_MAX, validateDraft, type Visibility } from "../../lib/article";
+import { ModalDialog } from "./modal-dialog";
 
 type Props = {
   /** The article to edit, or undefined to create one. */
@@ -12,7 +13,6 @@ type Props = {
 };
 
 export function ArticleDialog({ article, save, onSaved, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [initial] = useState<ArticleDraft>({
     title: article?.title ?? "",
     content: article?.content ?? "",
@@ -25,12 +25,6 @@ export function ArticleDialog({ article, save, onSaved, onClose }: Props) {
     setError(undefined);
     setDraft((current) => ({ ...current, ...values }));
   };
-
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
 
   function requestClose() {
     if (saving) return;
@@ -58,21 +52,7 @@ export function ArticleDialog({ article, save, onSaved, onClose }: Props) {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className="article-dialog"
-      aria-labelledby="article-dialog-title"
-      onKeyDown={(event) => {
-        // Handled here because browsers let a second Escape skip the cancel event and drop the text.
-        if (event.key !== "Escape") return;
-        event.preventDefault();
-        requestClose();
-      }}
-      onCancel={(event) => {
-        event.preventDefault();
-        requestClose();
-      }}
-    >
+    <ModalDialog titleId="article-dialog-title" onRequestClose={requestClose}>
       <h2 id="article-dialog-title">{article ? "Editar artigo" : "Novo artigo"}</h2>
       <form className="composer" onSubmit={submit}>
         <label htmlFor="article-title">Título</label>
@@ -91,6 +71,6 @@ export function ArticleDialog({ article, save, onSaved, onClose }: Props) {
           <button type="submit" disabled={saving}>{saving ? "Salvando…" : "Salvar artigo"}</button>
         </div>
       </form>
-    </dialog>
+    </ModalDialog>
   );
 }

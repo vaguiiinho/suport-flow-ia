@@ -8,6 +8,7 @@ export type Source = {
   content?: string;
   indexingStatus: "PENDING" | "PROCESSING" | "SUCCEEDED" | "FAILED";
   active: boolean;
+  version: number;
 };
 
 export type ArticleDraft = { title: string; content: string; visibility: Visibility };
@@ -31,6 +32,12 @@ export function saveErrorMessage(status: number): string {
   if (status === 413) return "O artigo é grande demais. Divida o conteúdo em artigos menores.";
   if (status === 400 || status === 422) return "Dados inválidos. Revise o título e o conteúdo.";
   return "Não foi possível salvar o artigo. Tente novamente.";
+}
+
+export function deleteErrorMessage(status: number): string {
+  if (status === 401) return "Sua sessão expirou. Entre novamente e tente de novo.";
+  if (status === 403) return "Seu usuário não tem permissão para alterar a base de conhecimento.";
+  return "Não foi possível excluir. Tente novamente.";
 }
 
 export function isIndexing(source: Source): boolean {

@@ -12,6 +12,5 @@
 - Testes da aplicação não rodados: só infraestrutura mudou.
 
 ## Follow-ups
-- Pipeline publica sem rodar testes nem lint.
 - O backup não inclui o volume `knowledge_files` (PDFs).
 - Dois pushes próximos podem terminar o build fora de ordem e publicar a versão mais antiga por último.

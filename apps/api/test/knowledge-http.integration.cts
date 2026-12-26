@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
-import { mkdtemp, rm } from "node:fs/promises";
+import { access, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import test from "node:test";
@@ -243,6 +243,31 @@ test("knowledge HTTP contract enforces authentication, CSRF, organization scope 
     storedPdf.storageKey,
     `organizations/${organizationA.id}/knowledge/${storedPdf.familyId}/versions/${storedPdf.id}.pdf`
   );
+
+  const updateForm = new FormData();
+  updateForm.set("title", "PDF guide");
+  updateForm.set("visibility", "INTERNAL");
+  updateForm.set("sourceId", storedPdf.familyId);
+  updateForm.set(
+    "file",
+    new Blob([pdfWithText("Updated guide").toString("utf8")], { type: "application/pdf" }),
+    "guide.pdf"
+  );
+  const updatedResponse = await fetch(`${baseUrl}/api/v1/knowledge/pdfs`, {
+    method: "POST",
+    headers: { cookie, origin: trustedOrigin, "x-csrf-token": loginBody.csrfToken },
+    body: updateForm
+  });
+  assert.equal(updatedResponse.status, 201);
+  const updatedPdf = (await updatedResponse.json()) as { id: string; version: number };
+  assert.deepEqual([updatedPdf.id, updatedPdf.version], [storedPdf.familyId, 2]);
+
+  const removedPdf = await fetch(`${baseUrl}/api/v1/knowledge/pdfs/${storedPdf.familyId}`, {
+    method: "DELETE",
+    headers: { cookie, origin: trustedOrigin, "x-csrf-token": loginBody.csrfToken }
+  });
+  assert.equal(removedPdf.status, 204);
+  await assert.rejects(access(join(storageRoot, storedPdf.storageKey!)), { code: "ENOENT" });
 
   const removed = await fetch(`${baseUrl}/api/v1/knowledge/articles/${created.id}`, {
     method: "DELETE",
