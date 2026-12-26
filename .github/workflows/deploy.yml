@@ -76,8 +76,9 @@ jobs:
       group: deploy-vps
       cancel-in-progress: false
     env:
-      VPS_HOST: ${{ secrets.VPS_HOST }}
-      VPS_USER: ${{ secrets.VPS_USER }}
+      # Os secrets CONTABO_* são os nomes antigos, usados enquanto os VPS_* não existirem.
+      VPS_HOST: ${{ secrets.VPS_HOST || secrets.CONTABO_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER || secrets.CONTABO_USER }}
       VPS_PORT: ${{ vars.VPS_PORT || '22' }}
       VPS_PATH: ${{ vars.VPS_PATH || secrets.VPS_PATH || '/root/projects/suport-flow-ia' }}
       # Pasta do compose de infra, onde roda o nginx compartilhado da VPS.
@@ -91,7 +92,7 @@ jobs:
 
       - name: Configurar SSH
         env:
-          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY || secrets.CONTABO_SSH_KEY }}
           VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
           for name in VPS_HOST VPS_USER VPS_SSH_KEY VPS_KNOWN_HOSTS; do
@@ -115,6 +116,9 @@ jobs:
       - name: Enviar compose e script
         run: |
           ssh vps "mkdir -p '$VPS_PATH'"
+          # Evita sobrescrever outro projeto da VPS se VPS_PATH estiver errado.
+          ssh vps "cd '$VPS_PATH' && { [ ! -f docker-compose.yml ] || grep -q '^name: suport-flow-ia' docker-compose.yml; }" \
+            || { echo "::error::VPS_PATH não aponta para a pasta do suport-flow-ia"; exit 1; }
           scp deploy/vps/docker-compose.yml "vps:$VPS_PATH/docker-compose.yml.new"
           scp deploy/vps/deploy.sh "vps:$VPS_PATH/deploy.sh"
 
