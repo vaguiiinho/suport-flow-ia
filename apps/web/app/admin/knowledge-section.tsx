@@ -6,14 +6,15 @@ import { deleteErrorMessage, indexingLabel, isIndexing, type Source } from "../.
 import { ArticleDialog } from "./article-dialog";
 import { ConfirmDialog } from "./confirm-dialog";
 import { PdfDialog } from "./pdf-dialog";
+import { usePanelRequest } from "./use-panel-request";
 
 type Props = {
   canManage: boolean;
   initialSources: Source[];
-  mutate: (path: string, method: "POST" | "PATCH" | "DELETE", body?: unknown) => Promise<Response>;
 };
 
-export function KnowledgeSection({ canManage, initialSources, mutate }: Props) {
+export function KnowledgeSection({ canManage, initialSources }: Props) {
+  const mutate = usePanelRequest();
   const [sources, setSources] = useState(initialSources);
   const [editing, setEditing] = useState<Source | "new" | "pdf">();
   const [deleting, setDeleting] = useState<Source>();

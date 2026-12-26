@@ -1,8 +1,9 @@
 "use client";
 
-import { type FormEvent, useEffect, useRef, useState } from "react";
+import { type FormEvent, useState } from "react";
 import { type Source, TITLE_MAX, type Visibility } from "../../lib/article";
 import { type PdfDraft, pdfForm, titleFromFileName, uploadErrorMessage, validatePdf } from "../../lib/pdf";
+import { ModalDialog } from "./modal-dialog";
 
 type Props = {
   /** The PDF to replace, or undefined to send a new one. */
@@ -13,7 +14,6 @@ type Props = {
 };
 
 export function PdfDialog({ pdf, upload, onSaved, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [draft, setDraft] = useState<PdfDraft>({ title: pdf?.title ?? "", visibility: pdf?.visibility ?? "PUBLIC", file: undefined });
   const [error, setError] = useState<string>();
   const [sending, setSending] = useState(false);
@@ -21,12 +21,6 @@ export function PdfDialog({ pdf, upload, onSaved, onClose }: Props) {
     setError(undefined);
     setDraft((current) => ({ ...current, ...values }));
   };
-
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
 
   function requestClose() {
     if (!sending) onClose();
@@ -54,23 +48,7 @@ export function PdfDialog({ pdf, upload, onSaved, onClose }: Props) {
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className="article-dialog"
-      aria-labelledby="pdf-dialog-title"
-      onKeyDown={(event) => {
-        // Handled here because browsers let a second Escape skip the cancel event, even during the upload.
-        if (event.key !== "Escape") return;
-        event.preventDefault();
-        requestClose();
-      }}
-      onCancel={(event) => {
-        // The file picker also fires a cancel event, which bubbles up to here.
-        if (event.target !== event.currentTarget) return;
-        event.preventDefault();
-        requestClose();
-      }}
-    >
+    <ModalDialog titleId="pdf-dialog-title" onRequestClose={requestClose}>
       <h2 id="pdf-dialog-title">{pdf ? "Atualizar PDF" : "Enviar PDF"}</h2>
       <form className="composer" onSubmit={submit} noValidate>
         {pdf && <p className="dialog-hint">O arquivo novo substitui o atual, que continua respondendo no chat até a indexação terminar. Se você mudar de público para interno, ele sai do chat na hora.</p>}
@@ -100,6 +78,6 @@ export function PdfDialog({ pdf, upload, onSaved, onClose }: Props) {
           <button type="submit" disabled={sending}>{sending ? "Enviando…" : pdf ? "Atualizar PDF" : "Enviar PDF"}</button>
         </div>
       </form>
-    </dialog>
+    </ModalDialog>
   );
 }

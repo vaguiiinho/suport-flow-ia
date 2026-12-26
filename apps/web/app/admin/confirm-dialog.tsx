@@ -1,6 +1,7 @@
 "use client";
 
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type ReactNode, useState } from "react";
+import { ModalDialog } from "./modal-dialog";
 
 type Props = {
   title: string;
@@ -13,15 +14,8 @@ type Props = {
 };
 
 export function ConfirmDialog({ title, children, confirmLabel, danger, onConfirm, onClose }: Props) {
-  const dialog = useRef<HTMLDialogElement>(null);
   const [error, setError] = useState<string>();
   const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    const element = dialog.current;
-    element?.showModal();
-    return () => element?.close();
-  }, []);
 
   function requestClose() {
     if (!busy) onClose();
@@ -37,22 +31,7 @@ export function ConfirmDialog({ title, children, confirmLabel, danger, onConfirm
   }
 
   return (
-    <dialog
-      ref={dialog}
-      className="article-dialog confirm-dialog"
-      aria-labelledby="confirm-dialog-title"
-      aria-describedby="confirm-dialog-text"
-      onKeyDown={(event) => {
-        // Handled here because browsers let a second Escape skip the cancel event, even during the request.
-        if (event.key !== "Escape") return;
-        event.preventDefault();
-        requestClose();
-      }}
-      onCancel={(event) => {
-        event.preventDefault();
-        requestClose();
-      }}
-    >
+    <ModalDialog titleId="confirm-dialog-title" describedBy="confirm-dialog-text" className="confirm-dialog" onRequestClose={requestClose}>
       <h2 id="confirm-dialog-title">{title}</h2>
       <p id="confirm-dialog-text">{children}</p>
       {error && <p className="error" role="alert">{error}</p>}
@@ -60,6 +39,6 @@ export function ConfirmDialog({ title, children, confirmLabel, danger, onConfirm
         <button className="secondary-button" type="button" disabled={busy} onClick={requestClose}>Cancelar</button>
         <button className={danger ? "danger-button" : undefined} type="button" disabled={busy} onClick={() => void confirm()}>{busy ? "Aguarde…" : confirmLabel}</button>
       </div>
-    </dialog>
+    </ModalDialog>
   );
 }
