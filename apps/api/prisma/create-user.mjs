@@ -9,7 +9,8 @@
 //
 // Credentials come from environment variables instead of CLI arguments so the
 // password does not show up in the process list.
-import { PrismaClient } from "@prisma/client";
+// The client is TypeScript, so this script needs the API to be built first.
+import { createPrismaClient } from "../dist/infrastructure/prisma/prisma-client.js";
 import { hashPassword } from "./password.mjs";
 
 function readInput(environment) {
@@ -30,7 +31,7 @@ function readInput(environment) {
 
 async function main() {
   const { email, password, resetPassword, organizationSlug } = readInput(process.env);
-  const prisma = new PrismaClient();
+  const prisma = createPrismaClient();
 
   try {
     const organization = await prisma.organization.findUnique({ where: { slug: organizationSlug } });

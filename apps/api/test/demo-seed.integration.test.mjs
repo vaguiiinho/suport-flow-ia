@@ -1,13 +1,13 @@
 import assert from "node:assert/strict";
 import { randomUUID } from "node:crypto";
 import test from "node:test";
-import { PrismaClient } from "@prisma/client";
 import { DEMO_ARTICLES } from "../prisma/demo-knowledge.mjs";
 import { seedDemoKnowledge, seedDemoUser } from "../prisma/demo-seed.mjs";
+import { createPrismaClient } from "../src/infrastructure/prisma/prisma-client.ts";
 import { CryptoPasswordHasher } from "../src/modules/auth/infrastructure/crypto-password-hasher.ts";
 
 test("demo seed is idempotent and preserves attendant changes", async (context) => {
-  const prisma = new PrismaClient();
+  const prisma = createPrismaClient();
   const { id: organizationId } = await prisma.organization.create({
     data: { name: "Demo seed", slug: `demo-seed-${randomUUID()}` }
   });
