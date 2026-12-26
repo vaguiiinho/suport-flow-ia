@@ -15,5 +15,5 @@ Fluxo enxuto, sem subagentes.
 
 ## Follow-ups
 
-- Prisma 7: exige driver adapter e `prisma.config.ts`. Restam 4 alertas altos do `npm audit`, todos na CLI do Prisma.
+- Prisma 7: feito em `2026-12-26-prisma-7.md`. Restavam 4 alertas altos do `npm audit`, todos na CLI do Prisma.
 - `npm run typecheck`, citado no `CLAUDE.md`, não existe. O `tsc` da API acusa um erro antigo em `rag-evaluation.spec.ts`.

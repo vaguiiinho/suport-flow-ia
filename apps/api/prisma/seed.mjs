@@ -1,10 +1,11 @@
-import { PrismaClient } from "@prisma/client";
+// The client is TypeScript, so this script needs the API to be built first.
+import { createPrismaClient } from "../dist/infrastructure/prisma/prisma-client.js";
 import { createHmac } from "node:crypto";
 import { readAdminConfig, seedAdminUser } from "./admin-seed.mjs";
 import { readDemoConfig, seedDemoKnowledge, seedDemoUser } from "./demo-seed.mjs";
 import { hashPassword } from "./password.mjs";
 
-const prisma = new PrismaClient();
+const prisma = createPrismaClient();
 
 function readSetting(name, fallback) {
   const value = process.env[name]?.trim();

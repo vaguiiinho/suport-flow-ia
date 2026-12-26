@@ -14,3 +14,4 @@ apps/api/uploads/
 /nginx/certbot/
 *.log
 .DS_Store
+apps/api/src/generated

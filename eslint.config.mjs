@@ -5,7 +5,7 @@ import tseslint from "typescript-eslint";
 
 export default defineConfig(
   {
-    ignores: ["**/dist/**", "**/.next/**", "**/coverage/**", "**/node_modules/**", "apps/api/prisma/migrations/**"]
+    ignores: ["**/dist/**", "**/.next/**", "**/coverage/**", "**/node_modules/**", "apps/api/prisma/migrations/**", "apps/api/src/generated/**"]
   },
   js.configs.recommended,
   tseslint.configs.recommended,

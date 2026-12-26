@@ -1,5 +1,5 @@
 import { Injectable } from "@nestjs/common";
-import { Prisma } from "@prisma/client";
+import { Prisma } from "../../../generated/prisma/client";
 import { PrismaService } from "../../../infrastructure/prisma/prisma.service";
 import { UniqueEntityId } from "../../../shared/domain/value-objects/unique-entity-id.vo";
 import { EmailAlreadyInUseError, NotAnAdministratorError, UserNotFoundError } from "../domain/user-errors";
