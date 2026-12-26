@@ -31,7 +31,8 @@ const loginBody = await loginResponse.json();
 assert.equal(loginBody.user.email, email.toLowerCase());
 assert.equal(typeof loginBody.csrfToken, "string");
 const setCookie = loginResponse.headers.getSetCookie()[0];
-assert.match(setCookie, /sf_attendant_session=.*HttpOnly.*SameSite=Strict/i);
+assert.match(setCookie, /^sf_attendant=.*HttpOnly.*SameSite=Strict/i);
+assert.match(setCookie, /Path=\/(;|$)/i);
 const attendantCookie = setCookie.split(";", 1)[0];
 
 await call("/auth/session", 200, { headers: { cookie: attendantCookie } });

@@ -16,7 +16,7 @@ import { AUTH_CONFIG, AuthConfig } from "../application/auth-config";
 import { AuthService } from "../application/auth.service";
 import { AuthConfigurationError, InvalidCredentialsError, LoginRateLimitedError } from "../domain/auth-errors";
 import { Inject } from "@nestjs/common";
-import { ATTENDANT_SESSION_COOKIE, COOKIE_PATH } from "./auth.constants";
+import { ATTENDANT_COOKIE_PATH, ATTENDANT_SESSION_COOKIE } from "./auth.constants";
 import { AttendantSessionGuard } from "./attendant-session.guard";
 import { CsrfGuard } from "./csrf.guard";
 import { LoginDto } from "./login.dto";
@@ -99,7 +99,7 @@ export class AuthController {
       httpOnly: true,
       secure: this.config.cookieSecure,
       sameSite: "strict" as const,
-      path: COOKIE_PATH
+      path: ATTENDANT_COOKIE_PATH
     };
   }
 }

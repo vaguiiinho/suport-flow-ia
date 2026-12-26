@@ -1,0 +1,24 @@
+import "server-only";
+import { cookies } from "next/headers";
+import { redirect } from "next/navigation";
+import { apiUrl } from "./api-url";
+import { loginPath } from "./login-path";
+import { ATTENDANT_SESSION_COOKIE } from "./session-cookie";
+
+export type AttendantUser = { id: string; email: string };
+
+/** Validates the session with the API and redirects to the login page when there is none. */
+export async function requireAttendant(path: string): Promise<AttendantUser> {
+  const token = (await cookies()).get(ATTENDANT_SESSION_COOKIE)?.value;
+  if (!token) redirect(loginPath(path));
+
+  const response = await fetch(`${process.env.API_INTERNAL_URL ?? apiUrl}/auth/session`, {
+    headers: { cookie: `${ATTENDANT_SESSION_COOKIE}=${encodeURIComponent(token)}` },
+    cache: "no-store",
+    signal: AbortSignal.timeout(5000)
+  });
+  if (response.status === 401) redirect(loginPath(path));
+  // Any other failure is an outage, not a missing session: error.tsx handles it.
+  if (!response.ok) throw new Error(`Session check failed with status ${response.status}`);
+  return ((await response.json()) as { user: AttendantUser }).user;
+}

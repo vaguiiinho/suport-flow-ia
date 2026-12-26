@@ -1,11 +1,11 @@
 "use client";
 
 import { FormEvent, useRef, useState } from "react";
+import { apiUrl } from "../lib/api-url";
 
 type Citation = { chunkId: string; sourceId: string; sourceVersion: number; title: string; page: number | null };
 type Reply = { answer: string; citations: Citation[]; fallback: boolean; canOpenTicket: boolean };
 type ChatMessage = { role: "USER" | "ASSISTANT"; content: string; reply?: Reply };
-const apiUrl = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:3001/api/v1";
 
 export function SupportChat() {
   const [conversationId, setConversationId] = useState<string>();

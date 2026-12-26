@@ -76,6 +76,9 @@ services:
     image: vaguiiinho/suport-flow-ia-web:${IMAGE_TAG:-latest}
     env_file:
       - ./.env
+    environment:
+      # Unique alias: "api" could resolve to another project on the shared proxy network.
+      API_INTERNAL_URL: http://suport-flow-ia-api:3001/api/v1
     depends_on:
       api:
         condition: service_healthy

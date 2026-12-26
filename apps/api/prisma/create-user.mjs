@@ -10,17 +10,7 @@
 // Credentials come from environment variables instead of CLI arguments so the
 // password does not show up in the process list.
 import { PrismaClient } from "@prisma/client";
-import { randomBytes, scrypt as scryptCallback } from "node:crypto";
-import { promisify } from "node:util";
-
-const scrypt = promisify(scryptCallback);
-const COST = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
-
-async function hashPassword(password) {
-  const salt = randomBytes(16);
-  const derivedKey = await scrypt(password, salt, 64, COST);
-  return ["scrypt", COST.N, COST.r, COST.p, salt.toString("base64url"), derivedKey.toString("base64url")].join("$");
-}
+import { hashPassword } from "./password.mjs";
 
 function readInput(environment) {
   const email = environment.USER_EMAIL?.trim().toLowerCase();

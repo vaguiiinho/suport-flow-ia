@@ -1,9 +1,9 @@
 import { PrismaClient } from "@prisma/client";
-import { createHmac, randomBytes, scrypt as scryptCallback } from "node:crypto";
-import { promisify } from "node:util";
+import { createHmac } from "node:crypto";
+import { readDemoConfig, seedDemoKnowledge, seedDemoUser } from "./demo-seed.mjs";
+import { hashPassword } from "./password.mjs";
 
 const prisma = new PrismaClient();
-const scrypt = promisify(scryptCallback);
 
 function readSetting(name, fallback) {
   const value = process.env[name]?.trim();
@@ -22,6 +22,15 @@ async function main() {
 
   console.log(`Default organization ready: ${organization.slug}`);
 
+  // The bootstrap only creates the first user of the organization, so it must run before the demo user exists.
+  await bootstrapAttendant(organization);
+
+  const demo = readDemoConfig(process.env);
+  if (demo.user) await seedDemoUser(prisma, organization.id, demo.user);
+  if (demo.knowledge) await seedDemoKnowledge(prisma, organization.id);
+}
+
+async function bootstrapAttendant(organization) {
   const bootstrapEmail = process.env.BOOTSTRAP_ATTENDANT_EMAIL?.trim().toLowerCase();
   const bootstrapPassword = process.env.BOOTSTRAP_ATTENDANT_PASSWORD;
 
@@ -46,17 +55,7 @@ async function main() {
     throw new Error("AUTH_SECURITY_PEPPER must contain at least 32 characters when bootstrapping an attendant");
   }
 
-  const salt = randomBytes(16);
-  const cost = { N: 16384, r: 8, p: 1, maxmem: 64 * 1024 * 1024 };
-  const derivedKey = await scrypt(bootstrapPassword, salt, 64, cost);
-  const passwordHash = [
-    "scrypt",
-    cost.N,
-    cost.r,
-    cost.p,
-    salt.toString("base64url"),
-    derivedKey.toString("base64url")
-  ].join("$");
+  const passwordHash = await hashPassword(bootstrapPassword);
   const subjectHash = createHmac("sha256", pepper).update(bootstrapEmail).digest("hex");
 
   const created = await prisma.$transaction(async (transaction) => {
