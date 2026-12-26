@@ -3,6 +3,7 @@ name: Build and Deploy to Contabo VPS
 on:
   push:
     branches: [ "main" ]
+  pull_request:
   workflow_dispatch:
 
 permissions:
@@ -15,7 +16,59 @@ env:
   WORKER_IMAGE: ${{ secrets.DOCKER_HUB_USERNAME }}/suport-flow-ia-worker
 
 jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: support_flow
+          POSTGRES_PASSWORD: ci
+          POSTGRES_DB: support_flow
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U support_flow -d support_flow"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      # Banco descartável, que só existe durante este job.
+      DATABASE_URL: postgresql://support_flow:ci@localhost:5432/support_flow?schema=public
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Node
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Prepare Prisma client and shared package
+        run: npm run db:generate && npm run build:shared
+
+      - name: Lint
+        run: npm run lint
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Apply migrations
+        run: npm run db:migrate:deploy
+
+      - name: Integration tests
+        run: npm run test:integration
+
   build-and-push:
+    needs: test
+    # Pull requests e outras branches só rodam os testes: imagens e deploy saem apenas da main.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
 
     steps:
