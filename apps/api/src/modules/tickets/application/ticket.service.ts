@@ -1,7 +1,7 @@
-import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable, NotFoundException } from "@nestjs/common";
+import { BadRequestException, ConflictException, ForbiddenException, Inject, Injectable } from "@nestjs/common";
 import { randomUUID } from "node:crypto";
 import { OrganizationContext } from "../../../shared/organization/organization-context";
-import { TICKET_REPOSITORY, TicketPriority, TicketRecord, TicketRepositoryPort, TicketStatus } from "../domain/ticket-repository.port";
+import { TICKET_REPOSITORY, TicketPriority, TicketRecord, TicketRepositoryPort } from "../domain/ticket-repository.port";
 
 export interface CreateTicketInput {
   conversationId: string;
@@ -41,33 +41,5 @@ export class TicketService {
       priority: input.priority ?? "MEDIUM",
       status: "OPEN"
     });
-  }
-
-  list(context: OrganizationContext, filters: { status?: TicketStatus; priority?: TicketPriority }): Promise<TicketRecord[]> {
-    this.attendant(context);
-    return this.repository.list(context.organizationId, filters);
-  }
-
-  async find(context: OrganizationContext, ticketId: string): Promise<TicketRecord> {
-    this.attendant(context);
-    const ticket = await this.repository.find(context.organizationId, ticketId);
-    if (!ticket) throw new NotFoundException("Ticket not found");
-    return ticket;
-  }
-
-  async updateManual(
-    context: OrganizationContext,
-    ticketId: string,
-    input: { status?: TicketStatus; priority?: TicketPriority; category?: string | null }
-  ): Promise<TicketRecord> {
-    const actor = this.attendant(context);
-    const ticket = await this.repository.updateManual({ organizationId: context.organizationId, ticketId, actorUserId: actor.userId, ...input });
-    if (!ticket) throw new NotFoundException("Ticket not found");
-    return ticket;
-  }
-
-  private attendant(context: OrganizationContext) {
-    if (context.actor.kind !== "ATTENDANT") throw new ForbiddenException("Attendant session required");
-    return context.actor;
   }
 }

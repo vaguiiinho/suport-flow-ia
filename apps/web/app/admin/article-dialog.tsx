@@ -7,17 +7,20 @@ import { ModalDialog } from "./modal-dialog";
 type Props = {
   /** The article to edit, or undefined to create one. */
   article?: Source;
+  /** Suggested content for a new article. */
+  initialDraft?: ArticleDraft;
+  hint?: string;
   save: (draft: ArticleDraft) => Promise<Response>;
   onSaved: (saved: Source) => void;
   onClose: () => void;
 };
 
-export function ArticleDialog({ article, save, onSaved, onClose }: Props) {
-  const [initial] = useState<ArticleDraft>({
-    title: article?.title ?? "",
-    content: article?.content ?? "",
-    visibility: article?.visibility ?? "PUBLIC"
-  });
+export function ArticleDialog({ article, initialDraft, hint, save, onSaved, onClose }: Props) {
+  const [initial] = useState<ArticleDraft>(() => ({
+    title: article?.title ?? initialDraft?.title ?? "",
+    content: article?.content ?? initialDraft?.content ?? "",
+    visibility: article?.visibility ?? initialDraft?.visibility ?? "PUBLIC"
+  }));
   const [draft, setDraft] = useState(initial);
   const [error, setError] = useState<string>();
   const [saving, setSaving] = useState(false);
@@ -54,6 +57,7 @@ export function ArticleDialog({ article, save, onSaved, onClose }: Props) {
   return (
     <ModalDialog titleId="article-dialog-title" onRequestClose={requestClose}>
       <h2 id="article-dialog-title">{article ? "Editar artigo" : "Novo artigo"}</h2>
+      {hint && <p className="dialog-hint">{hint}</p>}
       <form className="composer" onSubmit={submit}>
         <label htmlFor="article-title">Título</label>
         <input id="article-title" value={draft.title} maxLength={TITLE_MAX} required disabled={saving} onChange={(event) => change({ title: event.target.value })} />

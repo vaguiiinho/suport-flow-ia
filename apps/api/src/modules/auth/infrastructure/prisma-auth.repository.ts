@@ -88,6 +88,7 @@ export class PrismaAuthRepository implements AuthRepositoryPort {
 
   createAnonymousSession(input: {
     organizationId: string;
+    userId: string | null;
     tokenHash: string;
     expiresAt: Date;
   }): Promise<AnonymousSessionRecord> {
@@ -100,6 +101,10 @@ export class PrismaAuthRepository implements AuthRepositoryPort {
         include: { organization: { select: { active: true } } }
       });
     });
+  }
+
+  async revokeAnonymousSession(tokenHash: string): Promise<void> {
+    await this.prisma.anonymousSession.updateMany({ where: { tokenHash, revokedAt: null }, data: { revokedAt: new Date() } });
   }
 
   findAnonymousSessionByTokenHash(tokenHash: string): Promise<AnonymousSessionRecord | null> {

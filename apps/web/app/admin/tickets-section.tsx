@@ -1,7 +1,8 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
-import type { Ticket } from "../../lib/ticket";
+import { PRIORITY_LABEL, STATUS_LABEL, type Ticket, type TicketStatus } from "../../lib/ticket";
 import { useLoginRedirect, usePanelRequest } from "./use-panel-request";
 
 export function TicketsSection({ initialTickets }: { initialTickets: Ticket[] }) {
@@ -10,7 +11,7 @@ export function TicketsSection({ initialTickets }: { initialTickets: Ticket[] })
   const [tickets, setTickets] = useState(initialTickets);
   const [error, setError] = useState<string>();
 
-  async function update(ticket: Ticket, status: Ticket["status"]) {
+  async function update(ticket: Ticket, status: TicketStatus) {
     setError(undefined);
     const response = await request(`/tickets/${ticket.id}`, "PATCH", { status }).catch(() => undefined);
     if (response?.status === 401) return redirectToLogin();
@@ -28,17 +29,16 @@ export function TicketsSection({ initialTickets }: { initialTickets: Ticket[] })
         {tickets.map((ticket) => (
           <article className="admin-card" key={ticket.id}>
             <strong>{ticket.number}</strong>
+            {ticket.awaitingReply && <span className="badges"><span className="badge waiting">Aguardando resposta</span></span>}
             <p>{ticket.summary}</p>
             <label>
               Estado{" "}
-              <select value={ticket.status} onChange={(event) => void update(ticket, event.target.value as Ticket["status"])}>
-                <option value="OPEN">Aberto</option>
-                <option value="IN_PROGRESS">Em andamento</option>
-                <option value="RESOLVED">Resolvido</option>
-                <option value="CLOSED">Fechado</option>
+              <select value={ticket.status} onChange={(event) => void update(ticket, event.target.value as TicketStatus)}>
+                {Object.entries(STATUS_LABEL).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
               </select>
             </label>
-            <small>{ticket.priority}{ticket.category ? ` · ${ticket.category}` : ""}</small>
+            <small>Prioridade: {PRIORITY_LABEL[ticket.priority]}{ticket.category ? ` · ${ticket.category}` : ""}</small>
+            <Link className="card-link" href={`/admin/tickets/${ticket.id}`} aria-label={`Abrir ticket ${ticket.number}`}>Abrir ticket</Link>
           </article>
         ))}
       </div>

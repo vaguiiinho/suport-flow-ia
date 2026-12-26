@@ -1,8 +1,7 @@
-import { IsString, MaxLength, MinLength } from "class-validator";
+import { IsString } from "class-validator";
 
 export class SendMessageDto {
+  // Length and blank rules belong to MessageContent, which answers with a `code`.
   @IsString()
-  @MinLength(1)
-  @MaxLength(4000)
   content!: string;
 }

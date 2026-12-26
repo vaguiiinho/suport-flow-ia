@@ -94,6 +94,7 @@ class MemoryAuthRepository implements AuthRepositoryPort {
 
   async createAnonymousSession(input: {
     organizationId: string;
+    userId: string | null;
     tokenHash: string;
     expiresAt: Date;
   }): Promise<AnonymousSessionRecord> {
@@ -101,12 +102,18 @@ class MemoryAuthRepository implements AuthRepositoryPort {
       id: "anonymous-session",
       organizationId: input.organizationId,
       conversationId: "conversation-a",
+      userId: input.userId,
       expiresAt: input.expiresAt,
       revokedAt: null,
       organization: { active: this.organization.active }
     };
     this.anonymousSessions.set(input.tokenHash, record);
     return record;
+  }
+
+  async revokeAnonymousSession(tokenHash: string): Promise<void> {
+    const session = this.anonymousSessions.get(tokenHash);
+    if (session) session.revokedAt = new Date();
   }
 
   async findAnonymousSessionByTokenHash(tokenHash: string): Promise<AnonymousSessionRecord | null> {
@@ -197,4 +204,27 @@ test("creates an anonymous session bound to the default organization and convers
     conversationId: "conversation-a",
     sessionId: "anonymous-session"
   });
+});
+
+test("an anonymous session created by a signed-in user is private to that user", async () => {
+  const { service } = await fixture();
+  const owned = await service.createAnonymousSession("user-a");
+  assert.equal((await service.resolveAnonymousSession(owned.sessionToken, "user-a")).organizationId, "organization-a");
+  await assert.rejects(() => service.resolveAnonymousSession(owned.sessionToken, "user-b"), InvalidSessionError);
+  await assert.rejects(() => service.resolveAnonymousSession(owned.sessionToken), InvalidSessionError);
+});
+
+test("an anonymous session without owner is only for signed-out visitors", async () => {
+  const { service } = await fixture();
+  const created = await service.createAnonymousSession();
+  await service.resolveAnonymousSession(created.sessionToken);
+  await assert.rejects(() => service.resolveAnonymousSession(created.sessionToken, "user-a"), InvalidSessionError);
+});
+
+test("replacing the session of a browser revokes the previous one", async () => {
+  const { service } = await fixture();
+  const previous = await service.createAnonymousSession("user-a");
+  const next = await service.createAnonymousSession("user-a", previous.sessionToken);
+  await assert.rejects(() => service.resolveAnonymousSession(previous.sessionToken, "user-a"), InvalidSessionError);
+  await service.resolveAnonymousSession(next.sessionToken, "user-a");
 });

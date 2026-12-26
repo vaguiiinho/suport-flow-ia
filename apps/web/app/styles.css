@@ -109,10 +109,13 @@ h1 {
 
 .chat-heading { display: flex; align-items: end; justify-content: space-between; gap: 24px; }
 .chat-heading > p { margin: 0; color: var(--muted); max-width: 250px; }
-.messages { display: grid; gap: 14px; margin: 30px 0 18px; }
+.messages { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; gap: 14px; max-height: min(60dvh, 560px); margin: 24px 0 18px; padding: 4px; overflow-y: auto; border-radius: 16px; }
+.messages:focus-visible { outline: 3px solid #f4ce92; outline-offset: 2px; }
 .empty { color: var(--muted); line-height: 1.6; }
-.message { max-width: 90%; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: rgba(16, 40, 68, 0.62); }
-.message.user { justify-self: end; background: rgba(35, 104, 105, 0.45); }
+.message { max-width: 90%; padding: 16px; border: 1px solid var(--border); border-radius: 16px; background: rgba(16, 40, 68, 0.62); overflow-wrap: anywhere; }
+.message.own { justify-self: end; background: rgba(35, 104, 105, 0.45); }
+.message.attendant { border-color: var(--accent); }
+.message.system { justify-self: center; border-style: dashed; background: transparent; color: var(--muted); text-align: center; }
 .message p { margin: 0; line-height: 1.55; white-space: pre-wrap; }
 .message-label { margin-bottom: 6px !important; color: var(--accent); font-size: .8rem; font-weight: 750; }
 .fallback { margin-top: 12px !important; color: #f4ce92; font-size: .9rem; }
@@ -125,7 +128,7 @@ h1 {
 button { border: 0; border-radius: 10px; padding: 11px 15px; background: var(--accent); color: #062019; font: inherit; font-weight: 750; cursor: pointer; }
 button:disabled { cursor: wait; opacity: .6; }
 button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-visible { outline: 3px solid #f4ce92; outline-offset: 3px; }
-.link-button { margin: 4px 0; padding: 0; color: var(--accent); background: transparent; text-decoration: underline; }
+.link-button { min-height: 44px; margin: 4px 0; padding: 0; color: var(--accent); background: transparent; text-decoration: underline; }
 .escalation { display: grid; gap: 10px; margin-top: 20px; padding: 20px; border: 1px solid rgba(244, 206, 146, .45); border-radius: 16px; background: rgba(75, 57, 27, .25); }
 .escalation h3, .escalation p { margin: 0; }
 .escalation p { color: var(--muted); line-height: 1.5; }
@@ -133,6 +136,7 @@ button:focus-visible, textarea:focus-visible, input:focus-visible, select:focus-
 .confirmation input, .composer .confirmation input { width: auto; margin-top: 3px; }
 .confirmation-state { color: #f4ce92 !important; font-size: .9rem; }
 .error { margin: 16px 0 0; color: #ffb4b4; }
+.error a { color: inherit; font-weight: 700; }
 main.panel { padding-top: 32px; }
 .panel-header h1 { margin: 10px 0 24px; font-size: clamp(2rem, 5vw, 3.2rem); line-height: 1.05; letter-spacing: -0.045em; }
 .panel-header p { margin: 0; }
@@ -180,6 +184,26 @@ main.panel { padding-top: 32px; }
 .composer > .dialog-actions { justify-content: flex-end; margin-top: 8px; font-size: 1rem; }
 .login { max-width: 520px; margin-inline: auto; }
 .login button { min-height: 44px; margin-top: 8px; }
+.chat-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-top: 16px; }
+.chat-actions button { min-height: 44px; }
+.chat-actions .error { margin: 0; }
+.human-notice { margin: 0 0 12px; padding: 12px 16px; border: 1px solid var(--accent); border-radius: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.badge.waiting { border-color: #f4ce92; color: #f4ce92; font-weight: 700; }
+.card-link { display: inline-flex; align-items: center; justify-self: start; min-height: 44px; color: var(--accent); }
+.card-link:focus-visible, .ticket-facts a:focus-visible, .notice a:focus-visible { outline: 3px solid #f4ce92; outline-offset: 3px; }
+.notice a { color: var(--accent); }
+.ticket-title, .ticket-summary, .ticket-facts dd { overflow-wrap: anywhere; }
+.ticket-summary { font-size: 1.1rem; line-height: 1.5; }
+.ticket-facts { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; margin: 16px 0; }
+.ticket-facts .wide { grid-column: 1 / -1; }
+.ticket-facts dt { color: var(--muted); font-size: .85rem; }
+.ticket-facts dd { margin: 4px 0 0; line-height: 1.5; }
+.ticket-facts a { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
+.preserve { white-space: pre-wrap; }
+.ticket-controls { display: flex; flex-wrap: wrap; gap: 12px; }
+.ticket-controls label { display: grid; flex: 1 1 180px; max-width: 260px; gap: 6px; font-weight: 700; }
+.ticket-controls select { min-height: 44px; padding: 8px; border: 1px solid var(--border); border-radius: 8px; background: #091a2d; color: var(--text); font: inherit; }
+.not-found-title { font-size: clamp(1.8rem, 6vw, 3rem); }
 .site-nav { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; margin-bottom: 40px; color: var(--muted); font-size: .92rem; }
 .site-nav a, .site-nav button { display: inline-flex; align-items: center; min-height: 44px; color: var(--accent); }
 .site-nav a:focus-visible { outline: 3px solid #f4ce92; outline-offset: 3px; }
