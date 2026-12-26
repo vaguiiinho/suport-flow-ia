@@ -2,19 +2,21 @@
 
 import { useEffect, useState } from "react";
 import { apiUrl } from "../../lib/api-url";
-import { indexingLabel, isIndexing, type Source } from "../../lib/article";
+import { deleteErrorMessage, indexingLabel, isIndexing, type Source } from "../../lib/article";
 import { ArticleDialog } from "./article-dialog";
+import { ConfirmDialog } from "./confirm-dialog";
 import { PdfDialog } from "./pdf-dialog";
 
 type Props = {
   canManage: boolean;
   initialSources: Source[];
-  mutate: (path: string, method: "POST" | "PATCH", body: unknown) => Promise<Response>;
+  mutate: (path: string, method: "POST" | "PATCH" | "DELETE", body?: unknown) => Promise<Response>;
 };
 
 export function KnowledgeSection({ canManage, initialSources, mutate }: Props) {
   const [sources, setSources] = useState(initialSources);
   const [editing, setEditing] = useState<Source | "new" | "pdf">();
+  const [deleting, setDeleting] = useState<Source>();
   const [notice, setNotice] = useState<string>();
   const indexing = sources.some(isIndexing);
 
@@ -43,7 +45,7 @@ export function KnowledgeSection({ canManage, initialSources, mutate }: Props) {
         ? current.map((item) => (item.id === source.id ? source : item))
         : [source, ...current]
     );
-    setNotice(source.type === "PDF" ? `PDF "${source.title}" enviado.` : `Artigo "${source.title}" salvo.`);
+    setNotice(source.type === "PDF" ? `PDF "${source.title}" ${source.version > 1 ? "atualizado" : "enviado"}.` : `Artigo "${source.title}" salvo.`);
     setEditing(undefined);
   }
 
@@ -52,7 +54,17 @@ export function KnowledgeSection({ canManage, initialSources, mutate }: Props) {
     setEditing(target);
   }
 
-  const article = editing === "new" || editing === "pdf" ? undefined : editing;
+  async function remove(source: Source): Promise<string | undefined> {
+    const response = await mutate(`/knowledge/${source.type === "PDF" ? "pdfs" : "articles"}/${source.id}`, "DELETE");
+    // Not found means that someone else already deleted it.
+    if (!response.ok && response.status !== 404) return deleteErrorMessage(response.status);
+    setSources((current) => current.filter((item) => item.id !== source.id));
+    setNotice(`"${source.title}" excluído.`);
+    return undefined;
+  }
+
+  const selected = editing === "new" || editing === "pdf" ? undefined : editing;
+  const showPdfDialog = editing === "pdf" || selected?.type === "PDF";
   return (
     <>
       <div className="section-heading">
@@ -70,24 +82,32 @@ export function KnowledgeSection({ canManage, initialSources, mutate }: Props) {
         {sources.map((source) => (
           <article className="admin-card" key={source.id}>
             <strong>{source.title}</strong>
-            <p>{source.type === "ARTICLE" ? "Artigo" : "PDF"} · {source.visibility === "PUBLIC" ? "Público" : "Interno"}</p>
+            <p>{source.type === "ARTICLE" ? "Artigo" : "PDF"} · {source.visibility === "PUBLIC" ? "Público" : "Interno"} · versão {source.version}</p>
             <small>{indexingLabel(source)}</small>
-            {canManage && source.type === "ARTICLE" && (
-              <button className="secondary-button" type="button" aria-label={`Editar ${source.title}`} onClick={() => open(source)}>Editar</button>
+            {canManage && (
+              <div className="card-actions">
+                <button className="secondary-button" type="button" aria-label={`${source.type === "PDF" ? "Atualizar" : "Editar"} ${source.title}`} onClick={() => open(source)}>{source.type === "PDF" ? "Atualizar" : "Editar"}</button>
+                <button className="secondary-button danger-text" type="button" aria-label={`Excluir ${source.title}`} onClick={() => { setNotice(undefined); setDeleting(source); }}>Excluir</button>
+              </div>
             )}
           </article>
         ))}
       </div>
-      {editing === "pdf" && (
-        <PdfDialog upload={(form) => mutate("/knowledge/pdfs", "POST", form)} onSaved={saved} onClose={() => setEditing(undefined)} />
+      {showPdfDialog && (
+        <PdfDialog pdf={selected} upload={(form) => mutate("/knowledge/pdfs", "POST", form)} onSaved={saved} onClose={() => setEditing(undefined)} />
       )}
-      {editing && editing !== "pdf" && (
+      {editing && !showPdfDialog && (
         <ArticleDialog
-          article={article}
-          save={(draft) => article ? mutate(`/knowledge/articles/${article.id}`, "PATCH", draft) : mutate("/knowledge/articles", "POST", draft)}
+          article={selected}
+          save={(draft) => selected ? mutate(`/knowledge/articles/${selected.id}`, "PATCH", draft) : mutate("/knowledge/articles", "POST", draft)}
           onSaved={saved}
           onClose={() => setEditing(undefined)}
         />
+      )}
+      {deleting && (
+        <ConfirmDialog title={deleting.type === "PDF" ? "Excluir PDF" : "Excluir artigo"} confirmLabel="Excluir" danger onConfirm={() => remove(deleting)} onClose={() => setDeleting(undefined)}>
+          {`"${deleting.title}" sai da base e deixa de ser usado no chat. Não é possível desfazer.`}
+        </ConfirmDialog>
       )}
     </>
   );

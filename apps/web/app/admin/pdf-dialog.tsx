@@ -5,14 +5,16 @@ import { type Source, TITLE_MAX, type Visibility } from "../../lib/article";
 import { type PdfDraft, pdfForm, titleFromFileName, uploadErrorMessage, validatePdf } from "../../lib/pdf";
 
 type Props = {
+  /** The PDF to replace, or undefined to send a new one. */
+  pdf?: Source;
   upload: (form: FormData) => Promise<Response>;
   onSaved: (saved: Source) => void;
   onClose: () => void;
 };
 
-export function PdfDialog({ upload, onSaved, onClose }: Props) {
+export function PdfDialog({ pdf, upload, onSaved, onClose }: Props) {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [draft, setDraft] = useState<PdfDraft>({ title: "", visibility: "PUBLIC", file: undefined });
+  const [draft, setDraft] = useState<PdfDraft>({ title: pdf?.title ?? "", visibility: pdf?.visibility ?? "PUBLIC", file: undefined });
   const [error, setError] = useState<string>();
   const [sending, setSending] = useState(false);
   const change = (values: Partial<PdfDraft>) => {
@@ -37,7 +39,7 @@ export function PdfDialog({ upload, onSaved, onClose }: Props) {
     if (invalid || !draft.file) return;
     setSending(true);
     try {
-      const response = await upload(pdfForm(draft.title, draft.visibility, draft.file));
+      const response = await upload(pdfForm(draft.title, draft.visibility, draft.file, pdf?.id));
       if (response.ok) {
         onSaved((await response.json()) as Source);
         return;
@@ -69,9 +71,10 @@ export function PdfDialog({ upload, onSaved, onClose }: Props) {
         requestClose();
       }}
     >
-      <h2 id="pdf-dialog-title">Enviar PDF</h2>
+      <h2 id="pdf-dialog-title">{pdf ? "Atualizar PDF" : "Enviar PDF"}</h2>
       <form className="composer" onSubmit={submit} noValidate>
-        <label htmlFor="pdf-file">Arquivo</label>
+        {pdf && <p className="dialog-hint">O arquivo novo substitui o atual, que continua respondendo no chat até a indexação terminar. Se você mudar de público para interno, ele sai do chat na hora.</p>}
+        <label htmlFor="pdf-file">{pdf ? "Novo arquivo" : "Arquivo"}</label>
         <input
           id="pdf-file"
           type="file"
@@ -94,7 +97,7 @@ export function PdfDialog({ upload, onSaved, onClose }: Props) {
         {error && <p className="error" role="alert">{error}</p>}
         <div className="dialog-actions">
           <button className="secondary-button" type="button" disabled={sending} onClick={requestClose}>Cancelar</button>
-          <button type="submit" disabled={sending}>{sending ? "Enviando…" : "Enviar PDF"}</button>
+          <button type="submit" disabled={sending}>{sending ? "Enviando…" : pdf ? "Atualizar PDF" : "Enviar PDF"}</button>
         </div>
       </form>
     </dialog>

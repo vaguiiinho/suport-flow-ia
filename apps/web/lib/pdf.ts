@@ -29,10 +29,12 @@ export function validatePdf({ title, file }: PdfDraft): string | undefined {
   return undefined;
 }
 
-export function pdfForm(title: string, visibility: Visibility, file: File): FormData {
+/** With a source id, the API stores the file as a new version of that document. */
+export function pdfForm(title: string, visibility: Visibility, file: File, sourceId?: string): FormData {
   const form = new FormData();
   form.set("title", title.trim());
   form.set("visibility", visibility);
+  if (sourceId) form.set("sourceId", sourceId);
   // Browsers leave the type empty when the system does not know the .pdf extension, and the API requires it.
   form.set("file", new File([file], file.name, { type: "application/pdf" }));
   return form;
@@ -41,6 +43,8 @@ export function pdfForm(title: string, visibility: Visibility, file: File): Form
 export function uploadErrorMessage(status: number, code?: string): string {
   if (status === 401) return "Sua sessão expirou. Entre novamente em outra aba e envie de novo.";
   if (status === 403) return saveErrorMessage(status);
+  if (status === 404) return "Este PDF não existe mais.";
+  if (status === 409) return "Outra pessoa atualizou este PDF agora. Feche e tente de novo.";
   if (status === 413) return TOO_LARGE;
   if (status === 422) return REJECTIONS[code ?? ""] ?? "Não foi possível ler o PDF. Verifique se o arquivo abre normalmente.";
   if (status === 400) return "Dados inválidos. Revise o título.";

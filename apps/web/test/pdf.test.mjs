@@ -17,6 +17,8 @@ test("upload form carries the fields and the type the API requires", async () =>
   assert.deepEqual([form.get("title"), form.get("visibility")], ["Guia", "INTERNAL"]);
   assert.equal(form.get("file").type, "application/pdf");
   assert.equal(await form.get("file").text(), "%PDF-");
+  assert.equal(form.has("sourceId"), false);
+  assert.equal(pdfForm("Guia", "PUBLIC", new File(["%PDF-"], "guia.pdf"), "source-id").get("sourceId"), "source-id");
 });
 
 test("title suggestion and upload errors are readable", () => {
@@ -25,5 +27,7 @@ test("title suggestion and upload errors are readable", () => {
   assert.match(uploadErrorMessage(422, "PDF_INVALID"), /ler o PDF/);
   assert.match(uploadErrorMessage(413), /10 MB/);
   assert.match(uploadErrorMessage(403), /permissão/);
+  assert.match(uploadErrorMessage(404), /não existe mais/);
+  assert.match(uploadErrorMessage(409), /Outra pessoa/);
   assert.match(uploadErrorMessage(502), /Tente novamente/);
 });
