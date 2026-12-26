@@ -80,7 +80,7 @@ jobs:
       VPS_HOST: ${{ secrets.VPS_HOST || secrets.CONTABO_HOST }}
       VPS_USER: ${{ secrets.VPS_USER || secrets.CONTABO_USER }}
       VPS_PORT: ${{ vars.VPS_PORT || '22' }}
-      VPS_PATH: ${{ vars.VPS_PATH || secrets.VPS_PATH || '/root/projects/suport-flow-ia' }}
+      VPS_PATH: ${{ vars.VPS_PATH || secrets.CONTABO_DEPLOY_PATH || secrets.VPS_PATH || '/root/projects/suport-flow-ia' }}
       # Pasta do compose de infra, onde roda o nginx compartilhado da VPS.
       VPS_INFRA_PATH: ${{ vars.VPS_INFRA_PATH || '/root/projects/infra' }}
 
@@ -115,10 +115,10 @@ jobs:
       # O compose vai como .new: o deploy.sh valida antes de substituir (e guarda o anterior em .bak).
       - name: Enviar compose e script
         run: |
-          ssh vps "mkdir -p '$VPS_PATH'"
-          # Evita sobrescrever outro projeto da VPS se VPS_PATH estiver errado.
-          ssh vps "cd '$VPS_PATH' && { [ ! -f docker-compose.yml ] || grep -q '^name: suport-flow-ia' docker-compose.yml; }" \
-            || { echo "::error::VPS_PATH não aponta para a pasta do suport-flow-ia"; exit 1; }
+          [[ "$VPS_PATH" == /* ]] || { echo "::error::VPS_PATH deve ser um caminho absoluto"; exit 1; }
+          # A pasta precisa ter o .env e não pode ser de outro projeto da VPS.
+          ssh vps "cd '$VPS_PATH' && [ -f .env ] && { [ ! -f docker-compose.yml ] || grep -q '^name: suport-flow-ia' docker-compose.yml; }" \
+            || { echo "::error::VPS_PATH não aponta para a pasta do suport-flow-ia com o .env"; exit 1; }
           scp deploy/vps/docker-compose.yml "vps:$VPS_PATH/docker-compose.yml.new"
           scp deploy/vps/deploy.sh "vps:$VPS_PATH/deploy.sh"
 
