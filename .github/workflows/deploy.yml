@@ -62,102 +62,45 @@ jobs:
 
   deploy:
     needs: build-and-push
+    if: vars.DEPLOY_ENABLED == 'true'
     runs-on: ubuntu-latest
     env:
-      CONTABO_HOST: ${{ secrets.CONTABO_HOST }}
-      CONTABO_USER: ${{ secrets.CONTABO_USER }}
-      CONTABO_SSH_KEY: ${{ secrets.CONTABO_SSH_KEY }}
-      CONTABO_SSH_PORT: ${{ vars.CONTABO_SSH_PORT || '22' }}
-      CONTABO_DEPLOY_PATH: ${{ vars.CONTABO_DEPLOY_PATH || secrets.CONTABO_DEPLOY_PATH || '/root/projects/suport-flow-ia' }}
-      CONTABO_INFRA_PATH: ${{ vars.CONTABO_INFRA_PATH || '/root/projects/infra' }}
-      DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
-      DOCKER_HUB_ACCESS_TOKEN: ${{ secrets.DOCKER_HUB_ACCESS_TOKEN }}
+      VPS_HOST: ${{ secrets.VPS_HOST }}
+      VPS_USER: ${{ secrets.VPS_USER }}
+      VPS_PORT: ${{ vars.VPS_PORT || '22' }}
+      VPS_PATH: ${{ vars.VPS_PATH || '/root/projects/split-it' }}
+
     steps:
-      - name: Checkout deployment files
-        uses: actions/checkout@v7
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          sparse-checkout: |
-            deploy/docker-compose.yml
-          sparse-checkout-cone-mode: false
+          sparse-checkout: deploy/vps
 
-      - name: Configure SSH
-        shell: bash
+      - name: Configurar SSH
+        env:
+          VPS_SSH_KEY: ${{ secrets.VPS_SSH_KEY }}
+          VPS_KNOWN_HOSTS: ${{ secrets.VPS_KNOWN_HOSTS }}
         run: |
-          set -euo pipefail
-          : "${CONTABO_HOST:?Set the CONTABO_HOST secret}"
-          : "${CONTABO_USER:?Set the CONTABO_USER secret}"
-          : "${CONTABO_SSH_KEY:?Set the CONTABO_SSH_KEY secret}"
-          : "${DOCKER_HUB_USERNAME:?Set the DOCKER_HUB_USERNAME secret}"
-          : "${DOCKER_HUB_ACCESS_TOKEN:?Set the DOCKER_HUB_ACCESS_TOKEN secret}"
-          [[ "$CONTABO_SSH_PORT" =~ ^[0-9]+$ ]]
-          [[ "$DOCKER_HUB_USERNAME" =~ ^[A-Za-z0-9_-]+$ ]]
-          for path in "$CONTABO_DEPLOY_PATH" "$CONTABO_INFRA_PATH"; do
-            [[ "$path" =~ ^/[A-Za-z0-9._/-]+$ ]]
-            [[ "$path" != *".."* ]]
-          done
-          install -m 700 -d "$HOME/.ssh"
-          printf '%s\n' "$CONTABO_SSH_KEY" | tr -d '\r' > "$HOME/.ssh/id_ed25519"
-          chmod 600 "$HOME/.ssh/id_ed25519"
-          ssh-keyscan -H -p "$CONTABO_SSH_PORT" "$CONTABO_HOST" > "$HOME/.ssh/known_hosts"
-          test -s "$HOME/.ssh/known_hosts"
-          chmod 600 "$HOME/.ssh/known_hosts"
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$VPS_SSH_KEY" > ~/.ssh/deploy_key
+          chmod 600 ~/.ssh/deploy_key
+          printf '%s\n' "$VPS_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          cat > ~/.ssh/config <<EOF
+          Host vps
+            HostName $VPS_HOST
+            User $VPS_USER
+            Port $VPS_PORT
+            IdentityFile ~/.ssh/deploy_key
+            IdentitiesOnly yes
+            StrictHostKeyChecking yes
+          EOF
 
-      - name: Log in to Docker Hub on VPS
-        shell: bash
+      # O compose vai como .new: o deploy.sh valida antes de substituir (e guarda o anterior em .bak).
+      - name: Enviar compose e script
         run: |
-          printf '%s' "$DOCKER_HUB_ACCESS_TOKEN" |
-            ssh -i "$HOME/.ssh/id_ed25519" \
-              -p "$CONTABO_SSH_PORT" \
-              -o BatchMode=yes \
-              "$CONTABO_USER@$CONTABO_HOST" \
-              "docker login --username '$DOCKER_HUB_USERNAME' --password-stdin"
+          ssh vps "mkdir -p '$VPS_PATH'"
+          scp deploy/vps/docker-compose.yml "vps:$VPS_PATH/docker-compose.yml.new"
+          scp deploy/vps/deploy.sh "vps:$VPS_PATH/deploy.sh"
 
-      - name: Copy docker-compose.yml
-        shell: bash
-        run: |
-          set -euo pipefail
-          destination="$CONTABO_USER@$CONTABO_HOST"
-          ssh -i "$HOME/.ssh/id_ed25519" \
-            -p "$CONTABO_SSH_PORT" \
-            -o BatchMode=yes \
-            "$destination" \
-            "mkdir -p '$CONTABO_DEPLOY_PATH'"
-          scp -i "$HOME/.ssh/id_ed25519" \
-            -P "$CONTABO_SSH_PORT" \
-            -o BatchMode=yes \
-            deploy/docker-compose.yml \
-            "$destination:$CONTABO_DEPLOY_PATH/docker-compose.yml"
-
-      - name: Deploy containers and restart nginx
-        shell: bash
-        run: |
-          set -euo pipefail
-          ssh -i "$HOME/.ssh/id_ed25519" \
-            -p "$CONTABO_SSH_PORT" \
-            -o BatchMode=yes \
-            "$CONTABO_USER@$CONTABO_HOST" \
-            "bash -s -- '$CONTABO_DEPLOY_PATH' '$DOCKER_HUB_USERNAME' '$VERSION' '$CONTABO_INFRA_PATH'" <<'REMOTE'
-          set -euo pipefail
-          deploy_path="$1"
-          docker_hub_username="$2"
-          image_tag="$3"
-          infra_path="$4"
-          trap 'docker logout >/dev/null 2>&1 || true' EXIT
-
-          cd "$deploy_path"
-          test -f .env || { echo "Missing deployment .env file in $deploy_path" >&2; exit 1; }
-          export DOCKER_HUB_USERNAME="$docker_hub_username"
-          export IMAGE_TAG="$image_tag"
-          docker compose pull api worker web
-          docker compose up -d --no-build --force-recreate api worker web
-          docker compose ps
-
-          cd "$infra_path"
-          nginx_service="$(docker compose config --services | grep -m1 nginx || true)"
-          if [ -z "$nginx_service" ]; then
-            echo "No nginx service found in $infra_path; services: $(docker compose config --services | tr '\n' ' ')" >&2
-            exit 1
-          fi
-          docker compose restart "$nginx_service"
-          docker compose ps "$nginx_service"
-          REMOTE
+      - name: Deploy ${{ env.VERSION }}
+        run: ssh vps "bash '$VPS_PATH/deploy.sh' '$VERSION'"
