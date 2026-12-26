@@ -21,7 +21,8 @@ import { KnowledgeController } from "./presentation/knowledge.controller";
           fileSize: readKnowledgeConfig(process.env).pdfMaxBytes,
           files: 1,
           fields: 3,
-          parts: 4,
+          // The upload is aborted when it reaches this number: one more than the 3 fields and the file.
+          parts: 5,
           fieldNameSize: 50,
           fieldSize: 1024
         }
