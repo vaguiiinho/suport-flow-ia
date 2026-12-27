@@ -30,6 +30,13 @@
 - Contas `DEMO` não podem ser alteradas pela tela.
 - O usuário de `ADMIN_USER_EMAIL` volta a ser administrador ativo a cada início da API, mesmo que tenha sido rebaixado.
 
+### Redefinir senha
+
+- `PATCH /users/:id/password` define uma senha provisória e encerra todas as sessões do usuário.
+- Valem as regras das outras ações: não na própria conta nem em contas `DEMO`. A conta com senha definida no servidor também é
+  recusada (`MANAGED_ACCOUNT`).
+- Não libera quem passou do limite de tentativas: a pessoa espera a janela terminar.
+
 ## Minha conta (`/conta`)
 
 - `PATCH /account/password` com `currentPassword` e `newPassword`. Qualquer usuário logado troca a própria senha.

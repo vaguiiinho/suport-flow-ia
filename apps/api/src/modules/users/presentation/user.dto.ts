@@ -34,3 +34,9 @@ export class ChangeOwnPasswordDto {
   @MaxLength(128)
   newPassword!: string;
 }
+
+export class ResetUserPasswordDto {
+  @IsString()
+  @MaxLength(128)
+  password!: string;
+}

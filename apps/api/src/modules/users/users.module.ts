@@ -8,6 +8,7 @@ import { ChangeUserRoleUseCase } from "./application/change-user-role.use-case";
 import { ChangeUserStatusUseCase } from "./application/change-user-status.use-case";
 import { CreateUserUseCase } from "./application/create-user.use-case";
 import { ListUsersUseCase } from "./application/list-users.use-case";
+import { ResetUserPasswordUseCase } from "./application/reset-user-password.use-case";
 import { UserRepositoryPort } from "./domain/user-repository.port";
 import { PrismaUserRepository } from "./infrastructure/prisma-user.repository";
 import { AccountController } from "./presentation/account.controller";
@@ -27,6 +28,12 @@ import { UserController } from "./presentation/user.controller";
       provide: CreateUserUseCase,
       useFactory: (users: UserRepositoryPort, hasher: PasswordHasherPort) => new CreateUserUseCase(users, hasher),
       inject: [PrismaUserRepository, PASSWORD_HASHER]
+    },
+    {
+      provide: ResetUserPasswordUseCase,
+      useFactory: (users: UserRepositoryPort, hasher: PasswordHasherPort, config: AuthConfig) =>
+        new ResetUserPasswordUseCase(users, hasher, config.managedLogin),
+      inject: [PrismaUserRepository, PASSWORD_HASHER, AUTH_CONFIG]
     },
     {
       provide: ChangeOwnPasswordUseCase,

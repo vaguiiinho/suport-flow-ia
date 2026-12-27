@@ -20,8 +20,9 @@ import { ChangeUserRoleUseCase } from "../application/change-user-role.use-case"
 import { ChangeUserStatusUseCase } from "../application/change-user-status.use-case";
 import { CreateUserUseCase } from "../application/create-user.use-case";
 import { ListUsersUseCase } from "../application/list-users.use-case";
+import { ResetUserPasswordUseCase } from "../application/reset-user-password.use-case";
 import { UserExceptionFilter } from "./user-exception.filter";
-import { ChangeUserRoleDto, ChangeUserStatusDto, CreateUserDto } from "./user.dto";
+import { ChangeUserRoleDto, ChangeUserStatusDto, CreateUserDto, ResetUserPasswordDto } from "./user.dto";
 
 @Controller("users")
 @UseGuards(AttendantSessionGuard, PermissionGuard)
@@ -34,7 +35,8 @@ export class UserController {
     private readonly listUsers: ListUsersUseCase,
     private readonly createUser: CreateUserUseCase,
     private readonly changeRole: ChangeUserRoleUseCase,
-    private readonly changeStatus: ChangeUserStatusUseCase
+    private readonly changeStatus: ChangeUserStatusUseCase,
+    private readonly resetPassword: ResetUserPasswordUseCase
   ) {}
 
   @Get()
@@ -74,6 +76,19 @@ export class UserController {
     const scope = this.scope(request);
     const user = await this.changeStatus.execute({ ...scope, userId, status });
     this.logger.log(`User ${user.id} set to ${user.status} by ${scope.actorId}`);
+    return user;
+  }
+
+  @Patch(":id/password")
+  @UseGuards(CsrfGuard, TrustedOriginGuard)
+  async updatePassword(
+    @Req() request: RequestLike,
+    @Param("id", new ParseUUIDPipe({ version: "4" })) userId: string,
+    @Body() { password }: ResetUserPasswordDto
+  ) {
+    const scope = this.scope(request);
+    const user = await this.resetPassword.execute({ ...scope, userId, password });
+    this.logger.log(`Password of user ${user.id} reset by ${scope.actorId}`);
     return user;
   }
 

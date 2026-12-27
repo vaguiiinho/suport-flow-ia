@@ -3,7 +3,7 @@ import test from "node:test";
 import { UniqueEntityId } from "../../../shared/domain/value-objects/unique-entity-id.vo";
 import { PasswordHasherPort } from "../../auth/domain/password-hasher.port";
 import { UserRole } from "../../auth/domain/user-role";
-import { UserRuleError } from "../domain/user-errors";
+import { NotAnAdministratorError, UserRuleError } from "../domain/user-errors";
 import { NewUser, UserRepositoryPort } from "../domain/user-repository.port";
 import { User } from "../domain/user.entity";
 import { InvalidCredentialsError, LoginRateLimitedError } from "../../auth/domain/auth-errors";
@@ -12,6 +12,7 @@ import { ChangeUserRoleUseCase } from "./change-user-role.use-case";
 import { ChangeUserStatusUseCase } from "./change-user-status.use-case";
 import { CreateUserUseCase } from "./create-user.use-case";
 import { ListUsersUseCase } from "./list-users.use-case";
+import { ResetUserPasswordUseCase } from "./reset-user-password.use-case";
 
 const organizationId = "organization-a";
 
@@ -28,6 +29,7 @@ class MemoryUserRepository implements UserRepositoryPort {
     return this.add(input.role, input.email.value, input.id);
   }
 
+  resetHash?: string;
   passwordChanges: Parameters<UserRepositoryPort["changePassword"]>[0][] = [];
   async changePassword(input: Parameters<UserRepositoryPort["changePassword"]>[0]): Promise<boolean> {
     this.passwordChanges.push(input);
@@ -36,10 +38,12 @@ class MemoryUserRepository implements UserRepositoryPort {
 
   async update(
     { actorId, userId }: Parameters<UserRepositoryPort["update"]>[0],
-    change: Parameters<UserRepositoryPort["update"]>[1]
+    change: Parameters<UserRepositoryPort["update"]>[1],
+    passwordHash?: string
   ): Promise<User> {
     const find = (id: UniqueEntityId) => this.users.find((user) => user.id.equals(id))!;
     change(find(userId), find(actorId));
+    this.resetHash = passwordHash;
     return find(userId);
   }
 
@@ -137,4 +141,25 @@ test("ChangeOwnPassword verifies the current password and keeps only this sessio
   await useCase.execute(input);
   const [change] = users.passwordChanges;
   assert.deepEqual([change?.userId.value, change?.passwordHash, change?.keepSessionId], [userId, "hashed:another-password", "session-a"]);
+});
+
+test("ResetUserPassword replaces the password of another user", async () => {
+  const users = new MemoryUserRepository();
+  const admin = users.add("ADMIN", "admin@example.com").id.value;
+  const root = users.add("ADMIN", "root@example.com").id.value;
+  const demo = users.add("DEMO", "demo").id.value;
+  const ana = users.add("CUSTOMER", "ana@example.com").id.value;
+  const useCase = new ResetUserPasswordUseCase(users, hasher, "root@example.com");
+  const input = { organizationId, actorId: admin, userId: ana, password: "temporary-password" };
+  const rejected = (change: Partial<typeof input>, code: string) =>
+    assert.rejects(useCase.execute({ ...input, ...change }), (error) => error instanceof UserRuleError && error.code === code);
+
+  await rejected({ password: "short" }, "PASSWORD_INVALID");
+  await rejected({ userId: admin }, "OWN_ACCOUNT");
+  await rejected({ userId: demo }, "DEMO_ACCOUNT");
+  await rejected({ userId: root }, "MANAGED_ACCOUNT");
+  await assert.rejects(useCase.execute({ ...input, actorId: ana, userId: admin }), NotAnAdministratorError);
+  assert.equal(users.resetHash, undefined);
+  assert.equal((await useCase.execute(input)).login, "ana@example.com");
+  assert.equal(users.resetHash, "hashed:temporary-password");
 });

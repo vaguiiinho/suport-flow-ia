@@ -27,10 +27,12 @@ export interface UserRepositoryPort {
   }): Promise<boolean>;
   /**
    * Loads and locks the actor and the target, applies the change and saves the target, all in one transaction. Without
-   * the lock, two administrators could demote each other at the same time. Disabling or enabling a user ends their sessions.
+   * the lock, two administrators could demote each other at the same time. Disabling or enabling a user ends their sessions,
+   * and so does replacing the password with `passwordHash`.
    */
   update(
     input: { organizationId: string; actorId: UniqueEntityId; userId: UniqueEntityId },
-    change: (target: User, actor: User) => void
+    change: (target: User, actor: User) => void,
+    passwordHash?: string
   ): Promise<User>;
 }

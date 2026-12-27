@@ -54,6 +54,11 @@ export class User {
     this.props.status = status;
   }
 
+  /** The hash is not part of the entity: this only decides whether the actor may replace the password. */
+  assertPasswordResettableBy(actor: User): void {
+    this.assertManageableBy(actor);
+  }
+
   // Nobody changes their own account, so the administrator who acts is always left and the organization never runs out
   // of administrators.
   private assertManageableBy(actor: User): void {

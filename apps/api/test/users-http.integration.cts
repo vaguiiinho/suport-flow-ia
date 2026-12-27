@@ -135,9 +135,21 @@ test("administrators manage the users of their own organization", async (context
   assert.equal((await otherDevice.call("GET", "/auth/session")).status, 401);
   assert.equal((await login("cliente@example.com")).status, 401);
   assert.equal((await login("cliente@example.com", "a-brand-new-password")).status, 200);
+  // A reset by an administrator ends every session of the user.
+  const reset = await call("PATCH", `/users/${customer.body.id}/password`, { password: "a-temporary-password" });
+  assert.deepEqual([reset.status, reset.body.login, JSON.stringify(reset.body).includes("scrypt")], [200, "cliente@example.com", false]);
+  assert.equal((await customerSession.call("GET", "/auth/session")).status, 401);
+  assert.equal((await login("cliente@example.com", "a-brand-new-password")).status, 401);
+  const restored = await login("cliente@example.com", "a-temporary-password");
+  assert.equal((await change("a-temporary-password", "a-brand-new-password", restored)).status, 204);
+  await rejected(`/users/${admin.id}/password`, { password: "a-temporary-password" }, 422, "OWN_ACCOUNT");
+  await rejected(`/users/${demo.id}/password`, { password: "a-temporary-password" }, 422, "DEMO_ACCOUNT");
+  await rejected(`/users/${foreign.id}/password`, { password: "a-temporary-password" }, 404, "USER_NOT_FOUND");
+  await rejected(`/users/${customer.body.id}/password`, { password: "short" }, 422, "PASSWORD_INVALID");
+
   // The attempts here and on the login page share one limit.
-  for (let attempt = 0; attempt < 3; attempt += 1) await change("not-the-password", "yet-another-password");
-  const blocked = await change("a-brand-new-password", "yet-another-password");
+  for (let attempt = 0; attempt < 2; attempt += 1) await change("not-the-password", "yet-another-password", restored);
+  const blocked = await change("a-brand-new-password", "yet-another-password", restored);
   assert.deepEqual([blocked.status, blocked.body.code], [429, "TOO_MANY_ATTEMPTS"]);
   assert.equal((await login("cliente@example.com", "a-brand-new-password")).status, 429);
 
