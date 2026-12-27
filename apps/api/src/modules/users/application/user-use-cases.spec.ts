@@ -6,6 +6,8 @@ import { UserRole } from "../../auth/domain/user-role";
 import { UserRuleError } from "../domain/user-errors";
 import { NewUser, UserRepositoryPort } from "../domain/user-repository.port";
 import { User } from "../domain/user.entity";
+import { InvalidCredentialsError, LoginRateLimitedError } from "../../auth/domain/auth-errors";
+import { ChangeOwnPasswordUseCase } from "./change-own-password.use-case";
 import { ChangeUserRoleUseCase } from "./change-user-role.use-case";
 import { ChangeUserStatusUseCase } from "./change-user-status.use-case";
 import { CreateUserUseCase } from "./create-user.use-case";
@@ -24,6 +26,12 @@ class MemoryUserRepository implements UserRepositoryPort {
   async create(input: NewUser): Promise<User> {
     this.created.push(input);
     return this.add(input.role, input.email.value, input.id);
+  }
+
+  passwordChanges: Parameters<UserRepositoryPort["changePassword"]>[0][] = [];
+  async changePassword(input: Parameters<UserRepositoryPort["changePassword"]>[0]): Promise<boolean> {
+    this.passwordChanges.push(input);
+    return input.verifiedHash === "hashed:current-password";
   }
 
   async update(
@@ -86,4 +94,47 @@ test("ChangeUserRole, ChangeUserStatus and ListUsers return the updated user", a
       ["ana@example.com", "ADMIN", "DISABLED"]
     ]
   );
+});
+
+test("ChangeOwnPassword verifies the current password and keeps only this session", async () => {
+  const users = new MemoryUserRepository();
+  const userId = UniqueEntityId.create().value;
+  let verified = 0;
+  const credentials = {
+    verifyCredentials: async (_organization: string, _login: string, password: string) => {
+      verified += 1;
+      if (password === "blocked") throw new LoginRateLimitedError(900);
+      if (password === "wrong") throw new InvalidCredentialsError("Invalid credentials");
+      return { passwordHash: `hashed:${password}` };
+    }
+  };
+  const useCase = new ChangeOwnPasswordUseCase(users, hasher, credentials, "root@example.com");
+  const input = {
+    organizationId,
+    userId,
+    sessionId: "session-a",
+    login: "ana@example.com",
+    role: "CUSTOMER" as UserRole,
+    networkIdentity: "127.0.0.1",
+    currentPassword: "current-password",
+    newPassword: "another-password"
+  };
+  const rejected = (change: Partial<typeof input>, code: string) =>
+    assert.rejects(useCase.execute({ ...input, ...change }), (error) => error instanceof UserRuleError && error.code === code);
+
+  await rejected({ role: "DEMO" }, "DEMO_ACCOUNT");
+  await rejected({ login: "root@example.com" }, "MANAGED_ACCOUNT");
+  await rejected({ newPassword: "short" }, "PASSWORD_INVALID");
+  assert.equal(verified, 0);
+  await rejected({ currentPassword: "wrong" }, "CURRENT_PASSWORD_INVALID");
+  await rejected({ newPassword: "current-password" }, "PASSWORD_UNCHANGED");
+  await assert.rejects(useCase.execute({ ...input, currentPassword: "blocked" }), LoginRateLimitedError);
+  assert.equal(users.passwordChanges.length, 0);
+  // Somebody else changed the password between the check and the update.
+  await rejected({ currentPassword: "stale-password" }, "CURRENT_PASSWORD_INVALID");
+
+  users.passwordChanges = [];
+  await useCase.execute(input);
+  const [change] = users.passwordChanges;
+  assert.deepEqual([change?.userId.value, change?.passwordHash, change?.keepSessionId], [userId, "hashed:another-password", "session-a"]);
 });

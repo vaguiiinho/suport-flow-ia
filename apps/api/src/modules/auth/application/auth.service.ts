@@ -2,7 +2,7 @@ import { Inject, Injectable } from "@nestjs/common";
 import { createHmac } from "node:crypto";
 import { OrganizationContext } from "../../../shared/organization/organization-context";
 import { AUTH_CONFIG, AuthConfig } from "./auth-config";
-import { AUTH_REPOSITORY, AttendantSessionRecord, AuthRepositoryPort } from "../domain/auth-repository.port";
+import { AUTH_REPOSITORY, AttendantSessionRecord, AuthRepositoryPort, UserRecord } from "../domain/auth-repository.port";
 import {
   AuthConfigurationError,
   InvalidCredentialsError,
@@ -42,39 +42,7 @@ export class AuthService {
   async login(identifier: string, password: string, networkIdentity: string): Promise<AttendantSessionResult> {
     const email = LoginIdentifier.create(identifier).value;
     const organization = await this.defaultOrganization();
-    const subjectHash = this.auditHash(`email:${email}`);
-    const networkHash = this.auditHash(`network:${networkIdentity}`);
-    const since = new Date(Date.now() - this.config.loginWindowSeconds * 1000);
-    const failures = await this.repository.countRecentLoginFailures(organization.id, subjectHash, networkHash, since);
-
-    if (failures.bySubject >= this.config.loginMaxAttempts || failures.byNetwork >= this.config.loginMaxAttempts * 10) {
-      await this.repository.recordAuthEvent({
-        organizationId: organization.id,
-        type: "LOGIN_BLOCKED",
-        subjectHash,
-        networkHash
-      });
-      throw new LoginRateLimitedError(this.config.loginWindowSeconds);
-    }
-
-    const user = await this.repository.findUserByEmail(organization.id, email);
-    let passwordMatches = false;
-    if (user) {
-      passwordMatches = await this.passwordHasher.verify(password, user.passwordHash);
-    } else {
-      await this.passwordHasher.hash(password);
-    }
-
-    if (!user || !passwordMatches || user.status !== "ACTIVE") {
-      await this.repository.recordAuthEvent({
-        organizationId: organization.id,
-        userId: user?.id,
-        type: "LOGIN_FAILED",
-        subjectHash,
-        networkHash
-      });
-      throw new InvalidCredentialsError("Invalid credentials");
-    }
+    const user = await this.verifyCredentials(organization.id, email, password, networkIdentity);
 
     const sessionToken = this.tokens.issue();
     const csrfToken = this.tokens.issue();
@@ -90,8 +58,8 @@ export class AuthService {
       organizationId: organization.id,
       userId: user.id,
       type: "LOGIN_SUCCEEDED",
-      subjectHash,
-      networkHash
+      subjectHash: this.auditHash(`email:${email}`),
+      networkHash: this.auditHash(`network:${networkIdentity}`)
     });
 
     return {
@@ -104,6 +72,48 @@ export class AuthService {
         actor: { kind: "ATTENDANT", userId: user.id, sessionId: session.id }
       }
     };
+  }
+
+  /**
+   * Checks a password and counts the failures. Every place that asks for a password shares the same limit, otherwise a
+   * stolen session could be used to guess it.
+   */
+  async verifyCredentials(organizationId: string, email: string, password: string, networkIdentity: string): Promise<UserRecord> {
+    const subjectHash = this.auditHash(`email:${email}`);
+    const networkHash = this.auditHash(`network:${networkIdentity}`);
+    const since = new Date(Date.now() - this.config.loginWindowSeconds * 1000);
+    const failures = await this.repository.countRecentLoginFailures(organizationId, subjectHash, networkHash, since);
+
+    if (failures.bySubject >= this.config.loginMaxAttempts || failures.byNetwork >= this.config.loginMaxAttempts * 10) {
+      await this.repository.recordAuthEvent({
+        organizationId,
+        type: "LOGIN_BLOCKED",
+        subjectHash,
+        networkHash
+      });
+      throw new LoginRateLimitedError(this.config.loginWindowSeconds);
+    }
+
+    const user = await this.repository.findUserByEmail(organizationId, email);
+    let passwordMatches = false;
+    if (user) {
+      passwordMatches = await this.passwordHasher.verify(password, user.passwordHash);
+    } else {
+      await this.passwordHasher.hash(password);
+    }
+
+    if (!user || !passwordMatches || user.status !== "ACTIVE") {
+      await this.repository.recordAuthEvent({
+        organizationId,
+        userId: user?.id,
+        type: "LOGIN_FAILED",
+        subjectHash,
+        networkHash
+      });
+      throw new InvalidCredentialsError("Invalid credentials");
+    }
+
+    return user;
   }
 
   async resolveAttendantSession(rawToken: string | undefined): Promise<{

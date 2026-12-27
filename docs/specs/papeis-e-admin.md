@@ -30,6 +30,14 @@
 - Contas `DEMO` não podem ser alteradas pela tela.
 - O usuário de `ADMIN_USER_EMAIL` volta a ser administrador ativo a cada início da API, mesmo que tenha sido rebaixado.
 
+## Minha conta (`/conta`)
+
+- `PATCH /account/password` com `currentPassword` e `newPassword`. Qualquer usuário logado troca a própria senha.
+- Exige a senha atual. Os erros contam no mesmo limite de tentativas do login (429).
+- A sessão atual continua; as outras sessões do usuário são encerradas.
+- Contas `DEMO` e a de `ADMIN_USER_EMAIL` com `ADMIN_USER_PASSWORD` definida são recusadas (`DEMO_ACCOUNT`, `MANAGED_ACCOUNT`),
+  porque o seed restauraria a senha no próximo início da API.
+
 ## Demo
 
 - Login padrão: `demo` / `demo`. A conta antiga `demo@supportflow.local` vira `DEMO` na migration e é desativada pelo seed.

@@ -49,11 +49,11 @@ test("administrators manage the users of their own organization", async (context
     await prisma.$disconnect();
   });
 
-  async function login(email: string) {
+  async function login(email: string, secret = password) {
     const response = await fetch(`${baseUrl}/auth/login`, {
       method: "POST",
       headers: { "content-type": "application/json", origin: trustedOrigin },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ email, password: secret })
     });
     if (response.status !== 200) return { status: response.status, call: undefined! };
     const { csrfToken } = (await response.json()) as { csrfToken: string };
@@ -69,7 +69,8 @@ test("administrators manage the users of their own organization", async (context
         headers: { ...headers, ...extra },
         body: body === undefined ? undefined : JSON.stringify(body)
       });
-      return { status: result.status, body: (await result.json()) as UserBody & UserBody[] };
+      const text = await result.text();
+      return { status: result.status, body: (text ? JSON.parse(text) : {}) as UserBody & UserBody[] };
     };
     return { status: 200, call };
   }
@@ -120,6 +121,25 @@ test("administrators manage the users of their own organization", async (context
   assert.equal((await customerSession.call("GET", "/tickets")).status, 200);
   assert.equal((await call("PATCH", `/users/${customer.body.id}/role`, { role: "CUSTOMER" })).body.role, "CUSTOMER");
   assert.equal((await customerSession.call("GET", "/tickets")).status, 403);
+
+  // Changing the own password keeps this session, ends the others and replaces the old password.
+  const otherDevice = await login("cliente@example.com");
+  const change = (currentPassword: string, newPassword: string, session = customerSession, extra = {}) =>
+    session.call("PATCH", "/account/password", { currentPassword, newPassword }, extra);
+  const wrong = await change("not-the-password", "a-brand-new-password");
+  assert.deepEqual([wrong.status, wrong.body.code], [422, "CURRENT_PASSWORD_INVALID"]);
+  assert.equal((await change(password, "a-brand-new-password", customerSession, { "x-csrf-token": "wrong" })).status, 403);
+  assert.equal((await otherDevice.call("GET", "/auth/session")).status, 200);
+  assert.equal((await change(password, "a-brand-new-password")).status, 204);
+  assert.equal((await customerSession.call("GET", "/auth/session")).status, 200);
+  assert.equal((await otherDevice.call("GET", "/auth/session")).status, 401);
+  assert.equal((await login("cliente@example.com")).status, 401);
+  assert.equal((await login("cliente@example.com", "a-brand-new-password")).status, 200);
+  // The attempts here and on the login page share one limit.
+  for (let attempt = 0; attempt < 3; attempt += 1) await change("not-the-password", "yet-another-password");
+  const blocked = await change("a-brand-new-password", "yet-another-password");
+  assert.deepEqual([blocked.status, blocked.body.code], [429, "TOO_MANY_ATTEMPTS"]);
+  assert.equal((await login("cliente@example.com", "a-brand-new-password")).status, 429);
 
   // Disabling ends the open sessions for good: enabling the user again does not bring them back.
   assert.equal((await call("PATCH", `/users/${ana}/status`, { status: "DISABLED" })).body.status, "DISABLED");

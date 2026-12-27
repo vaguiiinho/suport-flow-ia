@@ -4,10 +4,11 @@ import { redirect } from "next/navigation";
 import { apiUrl } from "./api-url";
 import { loginPath } from "./login-path";
 import { ATTENDANT_SESSION_COOKIE } from "./session-cookie";
+import type { PanelUser } from "./user";
 
 // Decided by the API (user-role.ts), which also enforces them. Here they only choose what to show.
 export type Permission = "TICKETS_MANAGE" | "KNOWLEDGE_READ" | "KNOWLEDGE_MANAGE" | "USERS_MANAGE";
-export type AttendantUser = { id: string; email: string; permissions: Permission[] };
+export type AttendantUser = { id: string; email: string; role: PanelUser["role"]; permissions: Permission[] };
 
 /** The panel shows tickets and the knowledge base, so it needs access to both. */
 export function canOpenPanel({ permissions }: AttendantUser): boolean {

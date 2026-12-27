@@ -24,3 +24,13 @@ export class ChangeUserStatusDto {
   @IsIn(["ACTIVE", "DISABLED"])
   status!: UserStatus;
 }
+
+export class ChangeOwnPasswordDto {
+  @IsString()
+  @MaxLength(128)
+  currentPassword!: string;
+
+  @IsString()
+  @MaxLength(128)
+  newPassword!: string;
+}
