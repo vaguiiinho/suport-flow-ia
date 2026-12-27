@@ -15,6 +15,17 @@ export interface UserRepositoryPort {
   /** Throws EmailAlreadyInUseError when the organization already has this email. */
   create(user: NewUser): Promise<User>;
   /**
+   * Saves the new password and ends every other session of the user. Returns false, without writing, when the password
+   * is no longer the one that was verified.
+   */
+  changePassword(input: {
+    organizationId: string;
+    userId: UniqueEntityId;
+    verifiedHash: string;
+    passwordHash: string;
+    keepSessionId: string;
+  }): Promise<boolean>;
+  /**
    * Loads and locks the actor and the target, applies the change and saves the target, all in one transaction. Without
    * the lock, two administrators could demote each other at the same time. Disabling or enabling a user ends their sessions.
    */

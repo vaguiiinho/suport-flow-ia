@@ -11,6 +11,8 @@ export interface AuthConfig {
   loginWindowSeconds: number;
   cookieSecure: boolean;
   trustedOrigins: string[];
+  /** Login whose password comes from the environment: the seed restores it whenever the API starts. */
+  managedLogin?: string;
 }
 
 function positiveInteger(name: string, raw: string | undefined, fallback: number): number {
@@ -48,6 +50,7 @@ export function readAuthConfig(environment: NodeJS.ProcessEnv): AuthConfig {
     loginMaxAttempts: positiveInteger("AUTH_LOGIN_MAX_ATTEMPTS", environment.AUTH_LOGIN_MAX_ATTEMPTS, 5),
     loginWindowSeconds: positiveInteger("AUTH_LOGIN_WINDOW_SECONDS", environment.AUTH_LOGIN_WINDOW_SECONDS, 900),
     cookieSecure: environment.COOKIE_SECURE === "true",
-    trustedOrigins
+    trustedOrigins,
+    managedLogin: environment.ADMIN_USER_PASSWORD ? environment.ADMIN_USER_EMAIL?.trim().toLowerCase() : undefined
   };
 }

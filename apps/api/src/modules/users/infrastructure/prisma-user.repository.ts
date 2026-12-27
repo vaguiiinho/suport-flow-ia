@@ -37,6 +37,27 @@ export class PrismaUserRepository implements UserRepositoryPort {
     }
   }
 
+  changePassword({
+    organizationId,
+    userId,
+    verifiedHash,
+    passwordHash,
+    keepSessionId
+  }: Parameters<UserRepositoryPort["changePassword"]>[0]): Promise<boolean> {
+    return this.prisma.$transaction(async (transaction) => {
+      const { count } = await transaction.user.updateMany({
+        where: { id: userId.value, organizationId, passwordHash: verifiedHash },
+        data: { passwordHash }
+      });
+      if (count === 0) return false;
+      await transaction.attendantSession.updateMany({
+        where: { organizationId, userId: userId.value, id: { not: keepSessionId }, revokedAt: null },
+        data: { revokedAt: new Date() }
+      });
+      return true;
+    });
+  }
+
   update(
     { organizationId, actorId, userId }: { organizationId: string; actorId: UniqueEntityId; userId: UniqueEntityId },
     change: (target: User, actor: User) => void
