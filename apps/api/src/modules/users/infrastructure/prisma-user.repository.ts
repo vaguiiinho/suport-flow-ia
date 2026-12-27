@@ -60,7 +60,8 @@ export class PrismaUserRepository implements UserRepositoryPort {
 
   update(
     { organizationId, actorId, userId }: { organizationId: string; actorId: UniqueEntityId; userId: UniqueEntityId },
-    change: (target: User, actor: User) => void
+    change: (target: User, actor: User) => void,
+    passwordHash?: string
   ): Promise<User> {
     return this.prisma.$transaction(async (transaction) => {
       // The fixed order avoids a deadlock between two administrators changing each other.
@@ -80,10 +81,10 @@ export class PrismaUserRepository implements UserRepositoryPort {
       change(target, toEntity(actor));
       await transaction.user.update({
         where: { id: row.id },
-        data: { role: target.role, status: target.status }
+        data: { role: target.role, status: target.status, passwordHash }
       });
       // Also when enabling: a login that raced with the disabling may have left a session behind.
-      if (target.status !== row.status) {
+      if (target.status !== row.status || passwordHash) {
         await transaction.attendantSession.updateMany({
           where: { organizationId, userId: row.id, revokedAt: null },
           data: { revokedAt: new Date() }

@@ -71,10 +71,18 @@ export function actionsFor(user: PanelUser, currentUserId: string): UserAction[]
   return [...ROLE_ACTIONS[user.role], "DISABLE"];
 }
 
+/** Disabled users are left out: the password is of no use until they are enabled again. */
+export function canResetPassword(user: PanelUser, currentUserId: string): boolean {
+  return user.id !== currentUserId && user.role !== "DEMO" && user.status === "ACTIVE";
+}
+
+export function validatePassword(password: string): string | undefined {
+  return password.length < 12 || password.length > 128 ? "A senha precisa ter de 12 a 128 caracteres." : undefined;
+}
+
 export function validateNewUser({ email, password }: { email: string; password: string }): string | undefined {
   if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim())) return "Informe um e-mail válido.";
-  if (password.length < 12 || password.length > 128) return "A senha precisa ter de 12 a 128 caracteres.";
-  return undefined;
+  return validatePassword(password);
 }
 
 export function userErrorMessage(status: number, code?: string): string {
@@ -86,5 +94,6 @@ export function userErrorMessage(status: number, code?: string): string {
   if (code === "PASSWORD_INVALID") return "A senha precisa ter de 12 a 128 caracteres.";
   if (code === "OWN_ACCOUNT") return "Você não pode alterar a sua própria conta.";
   if (code === "DEMO_ACCOUNT") return "A conta demo é controlada pela configuração do servidor.";
+  if (code === "MANAGED_ACCOUNT") return "A senha desta conta é definida na configuração do servidor.";
   return "Não foi possível concluir. Tente novamente.";
 }

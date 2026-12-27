@@ -1,10 +1,11 @@
 "use client";
 
 import { useState } from "react";
-import { ACTIONS, actionsFor, type PanelUser, ROLE_LABEL, type UserAction, userErrorMessage } from "../../../lib/user";
+import { ACTIONS, actionsFor, canResetPassword, type PanelUser, ROLE_LABEL, type UserAction, userErrorMessage } from "../../../lib/user";
 import { ConfirmDialog } from "../confirm-dialog";
 import { usePanelRequest } from "../use-panel-request";
 import { NewUserDialog } from "./new-user-dialog";
+import { ResetPasswordDialog } from "./reset-password-dialog";
 
 type Pending = { user: PanelUser; action: UserAction };
 
@@ -12,6 +13,7 @@ export function UsersSection({ currentUserId, initialUsers }: { currentUserId: s
   const request = usePanelRequest();
   const [users, setUsers] = useState(initialUsers);
   const [creating, setCreating] = useState(false);
+  const [resetting, setResetting] = useState<PanelUser>();
   const [pending, setPending] = useState<Pending>();
   const [notice, setNotice] = useState<string>();
 
@@ -51,6 +53,11 @@ export function UsersSection({ currentUserId, initialUsers }: { currentUserId: s
             </div>
             <div className="card-actions">
               {user.role === "DEMO" && <small>Controlado pelo servidor</small>}
+              {canResetPassword(user, currentUserId) && (
+                <button className="secondary-button" type="button" aria-label={`Redefinir senha: ${user.login}`} onClick={() => { setNotice(undefined); setResetting(user); }}>
+                  Redefinir senha
+                </button>
+              )}
               {actionsFor(user, currentUserId).map((action) => (
                 <button
                   key={action}
@@ -67,6 +74,14 @@ export function UsersSection({ currentUserId, initialUsers }: { currentUserId: s
         ))}
       </ul>
       {creating && <NewUserDialog request={request} onCreated={created} onClose={() => setCreating(false)} />}
+      {resetting && (
+        <ResetPasswordDialog
+          user={resetting}
+          request={request}
+          onReset={() => { setNotice(`Senha de ${resetting.login} redefinida.`); setResetting(undefined); }}
+          onClose={() => setResetting(undefined)}
+        />
+      )}
       {pending && (
         <ConfirmDialog
           title={ACTIONS[pending.action].label}

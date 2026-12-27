@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { ACTIONS, actionsFor, userErrorMessage, validateNewUser } from "../lib/user.ts";
+import { ACTIONS, actionsFor, canResetPassword, userErrorMessage, validateNewUser } from "../lib/user.ts";
 
 const user = (values) => ({ id: "ana", login: "ana@example.com", role: "ATTENDANT", status: "ACTIVE", ...values });
 
@@ -14,6 +14,13 @@ test("offers only the actions the API accepts", () => {
   assert.deepEqual([ACTIONS.MAKE_ADMIN.path, ACTIONS.MAKE_ADMIN.body], ["role", { role: "ADMIN" }]);
 });
 
+test("offers the password reset only where it is useful", () => {
+  assert.equal(canResetPassword(user({ role: "CUSTOMER" }), "me"), true);
+  assert.equal(canResetPassword(user(), "ana"), false);
+  assert.equal(canResetPassword(user({ role: "DEMO" }), "me"), false);
+  assert.equal(canResetPassword(user({ status: "DISABLED" }), "me"), false);
+});
+
 test("new user follows the API rules", () => {
   assert.equal(validateNewUser({ email: " ana@example.com ", password: "x".repeat(12) }), undefined);
   assert.match(validateNewUser({ email: "ana", password: "x".repeat(12) }), /e-mail/);
@@ -23,6 +30,7 @@ test("new user follows the API rules", () => {
 test("user errors are readable", () => {
   assert.match(userErrorMessage(409, "EMAIL_IN_USE"), /Já existe/);
   assert.match(userErrorMessage(422, "OWN_ACCOUNT"), /própria conta/);
+  assert.match(userErrorMessage(422, "MANAGED_ACCOUNT"), /servidor/);
   assert.match(userErrorMessage(403), /permissão/);
   assert.match(userErrorMessage(500), /Tente novamente/);
 });
